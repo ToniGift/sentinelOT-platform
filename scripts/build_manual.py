@@ -1,4 +1,4 @@
-"""Build docs/sentinelOT-platform-Manual.docx from docs/MANUAL.md.
+"""Build docs/SentinelOT-User-Manual.docx from docs/MANUAL.md.
 
 This needs python-docx, which is deliberately not in requirements.txt or requirements-dev.txt:
 
@@ -30,7 +30,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "docs" / "MANUAL.md"
-OUT = ROOT / "docs" / "sentinelOT-platform-Manual.docx"
+OUT = ROOT / "docs" / "SentinelOT-User-Manual.docx"
 
 INK = RGBColor(0x14, 0x17, 0x1A)
 ACCENT = RGBColor(0x1F, 0x3A, 0x5F)
