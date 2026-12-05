@@ -1,6 +1,6 @@
-![SentinelOT Platform banner illustrating a simulated industrial plant, network paths and desktop and mobile interfaces](docs/images/sentinelot-banner.png)
-
 # SentinelOT Platform
+
+![SentinelOT Platform banner illustrating a simulated industrial plant, network paths and desktop and mobile interfaces](docs/images/sentinelot-banner.png)
 
 **An interactive OT security and alarm-validation prototype for a simulated packaging plant.**
 
