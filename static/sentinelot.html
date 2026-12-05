@@ -701,6 +701,7 @@ footer p{margin:0;max-width:110ch}
       </div>
       <ul class="windows" id="windows"></ul>
       <p class="an-quiet" id="an-quiet" role="status"></p>
+      <p class="note" id="an-reset-status" role="status" hidden></p>
       <p class="note" style="margin:8px 0 0">First out marks the alarm that came first and stays on it until Reset. Acknowledge stops the flashing and nothing else. Reset clears acknowledged alarms whose condition has returned to normal.</p>
     </section>
 
@@ -1294,7 +1295,7 @@ var SEG={};NM.switches().forEach(function(r){SEG[r.firewall]="allow"});
 /* touched: the 3D highlight appears once the reader picks a path or a cell, not before */
 var SEGV={mode:"segmented",zones:false,mxPort:502,sel:null,cellPath:false,hostTrace:null,touched:false};
 var segEvent=null;
-var alarms=[],alarmSeq=0,firstOut=null,active=null,selRec=null,scan={addrs:[],frames:[]},scene3d=null,curTab="live";
+var alarms=[],alarmSeq=0,firstOut=null,active=null,selRec=null,scan={addrs:[],frames:[]},scene3d=null,curTab="live",resetResult="";
 
 var samplePromise=(window.claude&&typeof window.claude.use==="function")
   ? window.claude.use("sample").catch(function(){return null}) : Promise.resolve(null);
@@ -1451,6 +1452,7 @@ var KIND_ORDER=["setpoint","robot","scan","temp","seg"];
 function alarmOf(kind){for(var i=0;i<alarms.length;i++)if(alarms[i].kind===kind)return alarms[i];return null}
 function alive(a){return alarms.indexOf(a)>=0}
 function raise(a){
+  resetResult="";
   var old=alarmOf(a.kind);
   if(old){old.count++;old.frames=old.frames.concat(a.frames);refresh();return old}
   a.time=clock();a.seq=++alarmSeq;a.ack=false;a.cleared=false;a.count=1;a.note="";a.who="Writing the analyst note…";
@@ -1584,18 +1586,23 @@ function paintAlarm(){
   if(!a.cleared&&a.kind!=="temp"){var r=el("button","btn ghost ack","Restore from HMI-Line1");r.type="button";r.disabled=queue.length>0;r.addEventListener("click",function(){restore(a)});row.appendChild(r)}
   if(row.children.length)box.appendChild(row);
 }
-function ackAlarm(a){a.ack=true;refresh()}
-function ackAll(){alarms.forEach(function(a){a.ack=true});refresh()}
+function ackAlarm(a){resetResult="";a.ack=true;refresh()}
+function ackAll(){resetResult="";alarms.forEach(function(a){a.ack=true});refresh()}
 function restore(a){
   if(queue.length)return;
+  resetResult="";
   if(a.kind==="setpoint"){st.sp=SP_NORMAL;rows.unshift({time:clock(),text:"Operator restored the sealer setpoint (TIC-101) from HMI-Line1.",hex:"",note:true})}
   else if(a.kind==="robot"){st.robot=1;rows.unshift({time:clock(),text:"Operator restored the packing robot (RB-101) from HMI-Line1.",hex:"",note:true})}
   else if(a.kind==="scan"){scan={addrs:[],frames:[]};rows.unshift({time:clock(),text:"Operator cleared the scan alarm on PLC-101.",hex:"",note:true})}
   a.cleared=true;refresh();paint();
 }
 function resetAlarms(){
+  var before=alarms.length,hadSeg=!!segEvent;
   segEvent=null;
   alarms=alarms.filter(function(a){return !(a.ack&&a.cleared)});
+  var removed=before-alarms.length;
+  resetResult=removed?"Reset cleared "+removed+" alarm"+(removed===1?".":"s."):
+    (hadSeg?"Blocked-attempt information cleared.":"No alarms cleared.");
   firstOut=null;if(!alarms.length)alarmSeq=0;
   if(alarms.indexOf(active)<0)active=alarms.length?alarms[alarms.length-1]:null;
   refresh();
@@ -1923,7 +1930,15 @@ function paintWindows(){
   /* the informational window is deliberately left out of this count: it is not an alarm */
   var n=alarms.length,un=alarms.filter(function(a){return !a.ack}).length,anSt=$("#an-st");
   anSt.textContent=n?n+" ACTIVE · "+un+" UNACK"+(firstOut?" · FIRST OUT: "+KINDS[firstOut.kind].tag+" "+KINDS[firstOut.kind].txt.toUpperCase():""):"NO ALARM";
-  $("#an-ack").disabled=!un;$("#an-reset").disabled=!n;
+  $("#an-ack").disabled=!un;$("#an-reset").disabled=!n&&!segEvent;
+  var steps=[];
+  if(un)steps.push("press Ack all");
+  if(alarms.some(function(a){return !a.cleared&&a.kind!=="temp"}))steps.push("select each active alarm and press Restore from HMI-Line1");
+  if(alarms.some(function(a){return !a.cleared&&a.kind==="temp"}))steps.push("wait for the sealer to cool below the alarm threshold");
+  var hint=steps.length?"To clear the remaining alarms, "+steps.join(", then ")+", then press Reset.":
+    (n?"The acknowledged alarms are back to normal. Press Reset to clear them.":"");
+  var resetStatus=$("#an-reset-status");
+  setText(resetStatus,[resetResult,hint].filter(Boolean).join(" "));resetStatus.hidden=!resetStatus.textContent;
 }
 /* every view of the alarms in one place */
 function refresh(){

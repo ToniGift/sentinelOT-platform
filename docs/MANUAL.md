@@ -1036,11 +1036,11 @@ and open the address it prints.
 
 ### 14.2 Run the whole platform without Docker
 
-You need Python 3.11 or newer, a hosted-model API key and a search API key.
+You need Python 3.11 or newer, a hosted-model API key and a search API key. The repository is named `sentinelOT-platform` on GitHub, and cloning it creates a folder of that name.
 
 ```
 git clone <the repository's address>
-cd sentinelot-platform
+cd sentinelOT-platform
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt

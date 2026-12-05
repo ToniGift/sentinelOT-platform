@@ -337,7 +337,13 @@ def test_restore_then_reset_clears_the_alarm(browser):
     page = open_page(browser)
     page.click('[data-atk="robot"]')
     page.wait_for_selector("#alarm.crit", timeout=20000)
+    page.click("#an-reset")
+    assert live(page)["alarms"]
+    assert "No alarms cleared." in page.inner_text("#an-reset-status")
+    assert "press Ack all" in page.inner_text("#an-reset-status")
+    assert "Restore from HMI-Line1" in page.inner_text("#an-reset-status")
     page.click("#an-ack")
+    assert "press Ack all" not in page.inner_text("#an-reset-status")
     page.wait_for_function(
         "() => { const b = [...document.querySelectorAll('#alarm .btnrow button')]"
         ".find(x => x.textContent.startsWith('Restore')); return b && !b.disabled }",
@@ -348,6 +354,7 @@ def test_restore_then_reset_clears_the_alarm(browser):
     page.click("#an-reset")
     s = live(page)
     assert s["alarms"] == [] and s["active"] is None and s["firstOut"] is None
+    assert page.inner_text("#an-reset-status") == "Reset cleared 1 alarm."
     assert page.errors == []
     page.close()
 
@@ -567,6 +574,12 @@ def test_a_denied_attack_raises_no_alarm_and_changes_nothing_in_the_plant(browse
     assert "did not reach PLC-101" in rows[0]
     assert page.eval_on_selector_all(
         ".row", "rs => rs.filter(r => r.textContent.includes('Echo: write accepted')).length") == 0
+    assert page.is_enabled("#an-reset")
+    page.click("#an-reset")
+    assert live(page)["blocked"] is None
+    assert "on" not in win_classes(page, "seg")
+    assert page.is_disabled("#an-reset")
+    assert page.inner_text("#an-reset-status") == "Blocked-attempt information cleared."
     assert page.errors == []
     page.close()
 

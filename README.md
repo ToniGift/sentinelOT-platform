@@ -397,7 +397,7 @@ The platform suite covers the API and its rate limits, the code checks, the orch
 ## Repository map
 
 ```
-sentinelot-platform/
+sentinelOT-platform/
 ├── triage/        the server: five agents, the code checks, the API, the lab feeds, the alarm-limit routes
 ├── static/        two pages: index.html for triage, sentinelot.html for the 3D plant
 ├── site/          the static showcase for hosting: a copy of sentinelot.html, built by scripts/build_site.py
