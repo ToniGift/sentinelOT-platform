@@ -30,6 +30,15 @@ asset or a recorded scenario connects its network position to the equipment it
 affects. The simulation includes Modbus/TCP, DNP3, OPC UA and RDP scenarios; these
 are demonstrations, not implementations of those protocol servers.
 
+### Mobile-responsive interface
+
+The plant interface adapts to desktop, tablet and phone screens. On smaller
+screens, panels stack vertically, alert details are compact, and the 3D view
+reduces label clutter. Touch gestures support plant navigation, and **Show trace**
+returns you to the plant when a trace is active. Selecting a recorded alert
+brings its result into view; **Back to alerts** and **Reset selection** work on
+mobile too. Browser tests cover phone and desktop layouts.
+
 ## Architecture
 
 The **static showcase** and **Python service** are separate ways to use the project.
