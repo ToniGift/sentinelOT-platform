@@ -143,6 +143,19 @@ def open_static(browser, host, width=1280, height=900):
 def test_the_showcase_works_on_a_plain_static_server(browser, static_host):
     page, log = open_static(browser, static_host)
 
+    # Original scenario input is embedded: Recorded needs no backend either.
+    page.click("#tab-rec")
+    page.click("#recs button >> nth=0")
+    page.click(".original-alert summary")
+    raw_alert = json.loads(page.inner_text(".original-alert code"))
+    assert raw_alert["alert_id"] == "s01" and raw_alert["source"] == "synthetic"
+    assert "coil address 12" in raw_alert["description"]
+    assert log["api"] == []
+    page.click("#public-recs button")
+    assert "Documented real-world incident" in page.text_content("#detail")
+    assert "Not run on this incident" in page.inner_text("#detail")
+    assert log["api"] == []
+
     # Limits: the recorded copy, labelled, with Check change off
     page.click("#tab-lim")
     assert page.is_disabled("#lim-check")

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cisa-unitronics-2023-11-28",
+    "kind": "public",
+    "title": "CISA: exploitation of Unitronics PLCs at water facilities",
+    "publisher": "Cybersecurity and Infrastructure Security Agency (CISA)",
+    "published": "2023-11-28",
+    "description": "CISA reported active exploitation of Unitronics PLCs in the water and wastewater sector, including a device at a U.S. water facility. The agency assessed that internet exposure and weak password security likely enabled access to the PLC/HMI.",
+    "impact": "The affected water authority took the system offline and switched to manual operations. At publication, CISA reported no known risk to that municipality’s drinking water or water supply.",
+    "sources": [
+      {
+        "title": "Read the original CISA alert (28 November 2023)",
+        "url": "https://www.cisa.gov/news-events/alerts/2023/11/28/exploitation-unitronics-plcs-used-water-and-wastewater-systems"
+      },
+      {
+        "title": "Read CISA’s official bulletin archive",
+        "url": "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/37d467f"
+      }
+    ]
+  }
+]

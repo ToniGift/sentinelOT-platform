@@ -605,17 +605,170 @@ def test_normal_polling_keeps_running_with_every_switch_set_to_deny(browser):
     page.close()
 
 
-def test_the_three_alerts_from_approved_hosts_are_never_stopped_on_the_page(browser):
+def test_the_seven_alerts_from_approved_hosts_are_never_stopped_on_the_page(browser):
     page = open_page(browser)
     for fw in ("FW-301", "FW-302", "FW-303", "FW-304"):
         set_rule(page, fw, "deny")
     page.click("#tab-rec")
-    for n in (2, 3, 8):                                       # 1-based, as the page lists them
+    for n in (2, 3, 4, 9, 10, 11, 12):                         # 1-based, as the page lists them
         page.click(f"#recs button >> nth={n - 1}")
         assert "Passes: an approved flow, which no switch touches" in page.text_content("#detail")
-    page.click("#recs button >> nth=5")                       # alert 6, DNP3, not approved
+    page.click("#recs button >> nth=6")                       # alert 7, DNP3, not approved
     assert "Stopped at FW-304" in page.text_content("#detail")
-    assert "5 of 8 recorded alerts would stop" in page.text_content("#seg-sum")
+    assert "5 of 12 recorded alerts would stop" in page.text_content("#seg-sum")
+    assert page.errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_recorded_alerts_show_original_scenario_fields_and_json(browser, width):
+    import json
+    from scenarios import SCENARIOS
+    from scenarios_heldout import SCENARIOS as HELDOUT
+    from scenarios_heldout2 import SCENARIOS as HELDOUT2
+    scenarios = {**SCENARIOS, **HELDOUT, **HELDOUT2}
+
+    page = open_page(browser)
+    page.set_viewport_size({"width": width, "height": 900})
+    page.click("#tab-rec")
+    for index, sid in enumerate(("s01", "s03", "s08", "s04", "s05", "s02", "s10", "s09", "s06", "h02", "x03", "x09")):
+        alert = scenarios[sid]
+        page.click(f"#recs button >> nth={index}")
+        assert page.inner_text(".original-title") == alert.title
+        assert page.inner_text(".original-description") == alert.description
+        original = page.inner_text(".original-alert")
+        assert alert.timestamp in original and alert.severity_src in original
+        assert "not a production alert or a live feed" in original
+        summary = page.locator(".original-alert summary")
+        summary.focus()
+        summary.press("Enter")
+        assert page.is_visible(".original-alert pre")
+        assert json.loads(page.inner_text(".original-alert code")) == alert.model_dump()
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
+    assert page.errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_recorded_verdict_colors_are_red_yellow_and_blue_in_both_themes(browser, theme):
+    page = open_page(browser)
+    page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+    page.click("#tab-rec")
+    colors = page.evaluate("""() => {
+      const read = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
+      return {red: read('#recs .v-escalate'), yellow: read('#recs .v-investigate'),
+              blue: read('#recs .v-likely_benign')};
+    }""")
+    assert len(set(colors.values())) == 3
+    assert colors["blue"] == ("rgb(31, 78, 140)" if theme == "light" else "rgb(100, 181, 246)")
+    assert "Red: Escalate" in page.inner_text(".rec-legend")
+    assert "Yellow: Investigate" in page.inner_text(".rec-legend")
+    assert "Blue: Likely benign" in page.inner_text(".rec-legend")
+    for verdict in ("escalate", "investigate", "likely_benign"):
+        assert page.locator(f"#recs .dot.v-{verdict}").count() == 4
+    assert page.eval_on_selector_all("#recs .dot", "dots => dots.map(d => d.className)") == (
+        ["dot v-escalate"] * 4 + ["dot v-investigate"] * 4 + ["dot v-likely_benign"] * 4)
+    for index in (8, 9, 10, 11):
+        page.click(f"#recs button >> nth={index}")
+        assert page.locator("#detail .badge.v-likely_benign").count() == 1
+        assert page.text_content("#detail .badge") == "Likely benign, priority P4"
+        assert page.eval_on_selector("#detail .badge", "b => getComputedStyle(b).backgroundColor") == colors["blue"]
+        row = page.locator("#recs button").nth(index)
+        assert "Likely benign, priority P4" in row.get_attribute("aria-label")
+        assert row.locator("small").count() == 0
+    assert page.errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_clicking_recorded_alert_reveals_result_and_back_returns_to_selection(browser, width):
+    page = open_page(browser)
+    page.set_viewport_size({"width": width, "height": 900})
+    page.click("#tab-rec")
+    for selector in ("#recs button >> nth=3", "#recs button >> nth=5",
+                     "#recs button >> nth=11", "#public-recs button"):
+        page.click(selector)
+        assert page.evaluate("() => document.activeElement.id") == "detail"
+        position = page.evaluate("""() => {
+          const d = document.querySelector('#detail').getBoundingClientRect();
+          const p = document.querySelector('#panel').getBoundingClientRect();
+          const header = document.querySelector('.strip').getBoundingClientRect();
+          const nested = getComputedStyle(document.querySelector('#panel')).overflowY === 'auto';
+          return {top: d.top, bottom: Math.min(d.bottom, d.top + 100),
+                  min: nested ? Math.max(p.top, header.bottom) : header.bottom,
+                  max: nested ? Math.min(p.bottom, innerHeight) : innerHeight};
+        }""")
+        assert position["top"] >= position["min"] - 2
+        assert position["bottom"] <= position["max"]
+        assert page.locator(selector).get_attribute("aria-pressed") == "true"
+        page.click("#rec-back")
+        assert page.locator(selector).evaluate("b => b === document.activeElement")
+        # A second click reveals the result again rather than clearing it.
+        page.click(selector)
+        assert page.evaluate("() => document.activeElement.id") == "detail"
+        assert page.is_visible("#rec-back")
+        page.click("#rec-back")
+    assert page.errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+@pytest.mark.parametrize("reset_button", ["#an-reset", "#rec-reset"])
+def test_reset_clears_recorded_results_and_allows_another_selection(browser, width, reset_button):
+    page = open_page(browser)
+    page.set_viewport_size({"width": width, "height": 900})
+    page.click("#tab-rec")
+    assert page.is_disabled("#an-reset")
+    for selector in ("#recs button >> nth=3", "#recs button >> nth=5",
+                     "#recs button >> nth=11", "#public-recs button"):
+        page.click(selector)
+        assert page.is_enabled("#an-reset")
+        page.click(reset_button)
+        assert page.locator('#pane-rec button[aria-pressed="true"]').count() == 0
+        assert "Pick an alert" in page.inner_text("#detail .empty")
+        assert page.locator("#rec-reset").count() == 0
+        assert page.is_disabled("#an-reset")
+        assert page.is_hidden("#showtrace")
+        assert page.inner_text("#an-reset-status") == "Recorded selection cleared."
+        assert page.locator(selector).evaluate("b => b === document.activeElement")
+        assert live(page)["alarms"] == []
+        assert live(page)["st"]["sp"] == 160
+        assert live(page)["st"]["robot"] == 1
+    assert page.errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_recorded_public_incident_is_sourced_and_separate_from_p1_scenario(browser, width):
+    page = open_page(browser)
+    page.set_viewport_size({"width": width, "height": 900})
+    page.click("#tab-rec")
+    assert page.locator("#recs button").count() == 12
+    page.click("#recs button >> nth=3")
+    assert page.text_content("#detail .badge") == "Escalate, priority P1"
+    assert "RUN to PROGRAM" in page.text_content("#detail h3")
+    page.click("#public-recs button")
+    detail = page.text_content("#detail")
+    assert "Documented real-world incident" in detail
+    assert "CISA" in detail and "2023-11-28" in detail
+    assert "Not run on this incident" in detail
+    assert "No raw device log" in detail
+    assert "Source IP" not in detail and "Destination IP" not in detail
+    assert page.locator("#detail .original-alert").count() == 0
+    assert page.locator("#detail a").count() == 2
+    assert page.get_attribute("#detail a >> nth=0", "href").startswith("https://www.cisa.gov/")
+    assert page.get_attribute("#public-recs button", "aria-pressed") == "true"
+    assert page.locator('#recs button[aria-pressed="true"]').count() == 0
+    assert page.is_hidden("#showtrace")
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
+    # Switching back restores the scenario without trying to trace the real incident.
+    page.click("#recs button >> nth=0")
+    assert page.is_visible(".original-alert")
+    assert page.get_attribute("#public-recs button", "aria-pressed") == "false"
+    page.click("#tab-live")
+    page.click('[data-atk="robot"]')
+    page.wait_for_selector("#alarm.crit", timeout=20000)
+    assert page.is_disabled("#public-recs button")
     assert page.errors == []
     page.close()
 

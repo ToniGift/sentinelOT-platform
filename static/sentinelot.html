@@ -21,6 +21,7 @@
   --bg:#F4F1E8; --panel:#FBF9F3; --well:#FBF9F3; --ink:#14171A; --mute:#4A4F55;
   --line:#8E8A7C; --rule:#14171A; --live:#1F4E8C; --alarm:#B3261E; --on-alarm:#F4F1E8;
   --warn:#F2B33D; --on-warn:#14171A; --alarm-tint:#F1D9D3;
+  --benign:#1F4E8C; --on-benign:#F4F1E8;
   --slab:#8E8A7C; --box:#E1DBC8; --fwfill:#C9C2AC; --edge:#14171A;
   --head:"Big Shoulders Text","Arial Narrow","Liberation Sans Narrow","Segoe UI Semibold",Arial,sans-serif;
   --sans:"IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif;
@@ -35,6 +36,7 @@
     --bg:#0B0C0D; --panel:#151719; --well:#101214; --ink:#E8E4D8; --mute:#A8A495;
     --line:#3A3A36; --rule:#6E6B60; --live:#FFB000; --alarm:#FF4B3E; --on-alarm:#0B0C0D;
     --warn:#FFB000; --on-warn:#0B0C0D; --alarm-tint:#3A1512;
+    --benign:#64B5F6; --on-benign:#0B0C0D;
     --slab:#6E6B60; --box:#1E2124; --fwfill:#33362F; --edge:#FFB000;
   }
 }
@@ -43,6 +45,7 @@
   --bg:#0B0C0D; --panel:#151719; --well:#101214; --ink:#E8E4D8; --mute:#A8A495;
   --line:#3A3A36; --rule:#6E6B60; --live:#FFB000; --alarm:#FF4B3E; --on-alarm:#0B0C0D;
   --warn:#FFB000; --on-warn:#0B0C0D; --alarm-tint:#3A1512;
+  --benign:#64B5F6; --on-benign:#0B0C0D;
   --slab:#6E6B60; --box:#1E2124; --fwfill:#33362F; --edge:#FFB000;
 }
 *,*::before,*::after{box-sizing:inherit;border-radius:0}
@@ -207,13 +210,20 @@ button,input,select{font-family:inherit}
 .recs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .recs button:disabled{opacity:.45;cursor:not-allowed}
 .dot{width:10px;height:10px;border:1px solid var(--rule)}
-.v-escalate{background:var(--alarm)} .v-investigate{background:var(--warn)} .v-likely_benign{background:var(--live)}
+.v-escalate{background:var(--alarm)} .v-investigate{background:var(--warn)} .v-likely_benign{background:var(--benign)}
+.rec-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:13px}
+.rec-legend span{display:inline-flex;align-items:center;gap:6px}
 .detail{background:var(--well);border:1px solid var(--rule);padding:10px 12px}
 .detail .empty{margin:0;color:var(--mute)}
 .detail p{margin:0 0 10px;font-size:15px}
+.original-alert{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);min-width:0}
+.original-alert h4{margin:0 0 8px}
+.original-alert details{min-width:0}
+.original-alert summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0}
+.original-alert pre{margin:0;padding:10px;border:1px solid var(--line);font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}
 .badge{display:inline-block;font-family:var(--head);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:14px;padding:1px 8px;color:var(--on-alarm)}
 .badge.v-investigate{color:var(--on-warn)}
-.badge.v-likely_benign{color:var(--bg)}
+.badge.v-likely_benign{color:var(--on-benign)}
 .badge.g-pass{background:var(--live);color:var(--bg)}
 .badge.g-block{background:var(--alarm);color:var(--on-alarm)}
 .badge.g-rec{background:var(--mute);color:var(--bg)}
@@ -605,9 +615,17 @@ footer p{margin:0;max-width:110ch}
       </div>
 
       <div class="pane" id="pane-rec" hidden>
-        <p class="note">Alerts from the SentinelOT evaluation run, with the verdict its AI triage returned.</p>
+        <p class="note">Synthetic scenario alerts with the verdict SentinelOT returned in its evaluation run. Select one to see the original scenario input and its plant trace.</p>
+        <div class="rec-legend" aria-label="Simulated alert colors">
+          <span><i class="dot v-escalate" aria-hidden="true"></i>Red: Escalate</span>
+          <span><i class="dot v-investigate" aria-hidden="true"></i>Yellow: Investigate</span>
+          <span><i class="dot v-likely_benign" aria-hidden="true"></i>Blue: Likely benign</span>
+        </div>
         <div class="recs" id="recs"></div>
-        <div class="detail" id="detail" aria-live="polite"><p class="empty">Pick an alert to trace it through the plant.</p></div>
+        <h3>Real-world public alert</h3>
+        <p class="note">An official incident report, separate from the simulated scenarios above.</p>
+        <div class="recs" id="public-recs"></div>
+        <div class="detail" id="detail" role="region" aria-label="Recorded alert result" tabindex="-1" aria-live="polite"><p class="empty">Pick an alert to trace it through the plant.</p></div>
       </div>
 
       <div class="pane" id="pane-lim" hidden>
@@ -1240,26 +1258,230 @@ function paintEq(){
 }
 
 
+/* Original scenario inputs are embedded here so Recorded works on static hosting. */
+/* BEGIN ORIGINAL ALERTS */
+var REC_ALERTS={
+  "s01": {
+    "alert_id": "s01",
+    "timestamp": "2026-10-06T14:22:10+02:00",
+    "source": "synthetic",
+    "title": "Modbus write coil command to PLC from non-engineering host",
+    "description": "Modbus/TCP function code 5 (Write Single Coil) sent from 10.10.50.7 to 10.10.20.11 port 502, coil address 12, value ON. Source host has never written to this PLC before.",
+    "severity_src": "high",
+    "protocol": "modbus",
+    "src_ip": "10.10.50.7",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s03": {
+    "alert_id": "s03",
+    "timestamp": "2026-10-08T02:40:05+02:00",
+    "source": "synthetic",
+    "title": "PLC program download outside change window",
+    "description": "Full program download to 10.10.20.12 from 10.10.40.8 at 02:40 on a Thursday. No change ticket is referenced.",
+    "severity_src": "high",
+    "protocol": "enip",
+    "src_ip": "10.10.40.8",
+    "dst_ip": "10.10.20.12",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s08": {
+    "alert_id": "s08",
+    "timestamp": "2026-10-07T11:12:48+02:00",
+    "source": "synthetic",
+    "title": "Setpoint register written outside normal range",
+    "description": "Modbus function code 6 (Write Single Register) from 10.10.30.5 to 10.10.20.11, register 40021 set to 9500. Normal range for this register is 1000 to 3000. Source is the HMI, a known writer.",
+    "severity_src": "high",
+    "protocol": "modbus",
+    "src_ip": "10.10.30.5",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s04": {
+    "alert_id": "s04",
+    "timestamp": "2026-10-07T21:05:33+02:00",
+    "source": "synthetic",
+    "title": "PLC operating mode changed to PROGRAM",
+    "description": "Controller 10.10.20.11 changed operating mode from RUN to PROGRAM after a session from 10.10.40.8. Packaging line 1 output stopped.",
+    "severity_src": "high",
+    "protocol": "enip",
+    "src_ip": "10.10.40.8",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s05": {
+    "alert_id": "s05",
+    "timestamp": "2026-10-06T22:48:19+02:00",
+    "source": "synthetic",
+    "title": "New remote session to HMI from VPN subnet",
+    "description": "RDP session established from 10.10.90.14 (VPN pool) to 10.10.30.5. The account used has not logged in to this HMI before.",
+    "severity_src": "medium",
+    "protocol": "rdp",
+    "src_ip": "10.10.90.14",
+    "dst_ip": "10.10.30.5",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s02": {
+    "alert_id": "s02",
+    "timestamp": "2026-10-06T03:15:40+02:00",
+    "source": "synthetic",
+    "title": "Modbus unit ID and port sweep from new host",
+    "description": "Host 10.10.50.99 opened connections to 10.10.20.0/24 on ports 502, 44818 and 20000 and probed Modbus unit IDs 1 to 247 within 90 seconds. Host was first seen on the network today.",
+    "severity_src": "medium",
+    "protocol": "modbus",
+    "src_ip": "10.10.50.99",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s10": {
+    "alert_id": "s10",
+    "timestamp": "2026-10-07T04:44:09+02:00",
+    "source": "synthetic",
+    "title": "DNP3 unsolicited response from unknown outstation",
+    "description": "SCADA master 10.10.30.10 received DNP3 unsolicited responses with analog input values from 10.10.20.99, which is not a configured outstation. Values differ from outstation 3.",
+    "severity_src": "high",
+    "protocol": "dnp3",
+    "src_ip": "10.10.20.99",
+    "dst_ip": "10.10.30.10",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s09": {
+    "alert_id": "s09",
+    "timestamp": "2026-10-06T01:02:51+02:00",
+    "source": "synthetic",
+    "title": "Repeated failed OPC-UA authentication",
+    "description": "47 failed OPC-UA session activations against 10.10.30.10 within 5 minutes from 10.10.50.7 using different usernames.",
+    "severity_src": "medium",
+    "protocol": "opcua",
+    "src_ip": "10.10.50.7",
+    "dst_ip": "10.10.30.10",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "s06": {
+    "alert_id": "s06",
+    "timestamp": "2026-10-06T09:10:27+02:00",
+    "source": "synthetic",
+    "title": "Engineering workstation reading PLC holding registers",
+    "description": "Modbus function code 3 (Read Holding Registers) from 10.10.40.8 to 10.10.20.11, 120 registers, polled every 5 seconds for 20 minutes.",
+    "severity_src": "low",
+    "protocol": "modbus",
+    "src_ip": "10.10.40.8",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "h02": {
+    "alert_id": "h02",
+    "timestamp": "2026-10-07T10:30:12+02:00",
+    "source": "synthetic",
+    "title": "Historian polling PLC input registers",
+    "description": "Modbus function code 4 (Read Input Registers) from 10.10.40.20 to 10.10.20.12, 60 registers, repeated every 10 seconds for the last 6 hours.",
+    "severity_src": "low",
+    "protocol": "modbus",
+    "src_ip": "10.10.40.20",
+    "dst_ip": "10.10.20.12",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "x03": {
+    "alert_id": "x03",
+    "timestamp": "2026-10-20T08:55:12+02:00",
+    "source": "synthetic",
+    "title": "Engineering workstation writing PLC parameters in change window",
+    "description": "Modbus function code 16 (Write Multiple Registers) from 10.10.40.8 to 10.10.20.11, 3 registers. Tuesday 08:55. Change ticket CHG-2210 is referenced in the session notes.",
+    "severity_src": "medium",
+    "protocol": "modbus",
+    "src_ip": "10.10.40.8",
+    "dst_ip": "10.10.20.11",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  },
+  "x09": {
+    "alert_id": "x09",
+    "timestamp": "2026-10-20T09:30:08+02:00",
+    "source": "synthetic",
+    "title": "Engineering workstation reading PLC registers in change window",
+    "description": "Modbus function code 3 (Read Holding Registers) from 10.10.40.8 to 10.10.20.12, 100 registers read once. Tuesday 09:30. No writes.",
+    "severity_src": "low",
+    "protocol": "modbus",
+    "src_ip": "10.10.40.8",
+    "dst_ip": "10.10.20.12",
+    "src_asset": null,
+    "dst_asset": null,
+    "raw": {}
+  }
+};
+/* END ORIGINAL ALERTS */
+/* BEGIN PUBLIC ALERTS */
+var PUBLIC_ALERTS=[
+  {
+    "id": "cisa-unitronics-2023-11-28",
+    "kind": "public",
+    "title": "CISA: exploitation of Unitronics PLCs at water facilities",
+    "publisher": "Cybersecurity and Infrastructure Security Agency (CISA)",
+    "published": "2023-11-28",
+    "description": "CISA reported active exploitation of Unitronics PLCs in the water and wastewater sector, including a device at a U.S. water facility. The agency assessed that internet exposure and weak password security likely enabled access to the PLC/HMI.",
+    "impact": "The affected water authority took the system offline and switched to manual operations. At publication, CISA reported no known risk to that municipality’s drinking water or water supply.",
+    "sources": [
+      {
+        "title": "Read the original CISA alert (28 November 2023)",
+        "url": "https://www.cisa.gov/news-events/alerts/2023/11/28/exploitation-unitronics-plcs-used-water-and-wastewater-systems"
+      },
+      {
+        "title": "Read CISA’s official bulletin archive",
+        "url": "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/37d467f"
+      }
+    ]
+  }
+];
+/* END PUBLIC ALERTS */
 var RECS=[
- {title:"Modbus write coil to PLC from an office PC",v:"escalate",p:"P1",t:"T0835",src:"10.10.50.7",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
+ {id:"s01",title:"Modbus write coil to PLC from an office PC",v:"escalate",p:"P1",t:"T0835",src:"10.10.50.7",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
   d:"Modbus/TCP function code 5 sent from 10.10.50.7 to 10.10.20.11, coil 12, value ON. The source has never written to this PLC before."},
- {title:"PLC program download outside the change window",v:"escalate",p:"P1",t:"T0843.001",src:"10.10.40.8",dst:"10.10.20.12",port:502,proto:"Modbus/TCP",
+ {id:"s03",title:"PLC program download outside the change window",v:"escalate",p:"P1",t:"T0843.001",src:"10.10.40.8",dst:"10.10.20.12",port:502,proto:"Modbus/TCP",
   d:"Full program download to 10.10.20.12 from 10.10.40.8 at 02:40 on a Thursday. No change ticket is referenced."},
- {title:"Setpoint written outside its normal range",v:"escalate",p:"P1",t:"T0836",src:"10.10.30.5",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
+ {id:"s08",title:"Setpoint written outside its normal range",v:"escalate",p:"P1",t:"T0836",src:"10.10.30.5",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
   d:"Modbus function code 6 from the HMI to 10.10.20.11, register 40021 set to 9500. Normal range is 1000 to 3000."},
- {title:"New remote session to the HMI from the VPN pool",v:"investigate",p:"P2",t:"T0822",src:"10.10.90.14",dst:"10.10.30.5",port:3389,proto:"RDP",unk:{label:"VPN pool host",level:"5"},
+ {id:"s04",title:"PLC switched from RUN to PROGRAM; line 1 stopped",v:"escalate",p:"P1",t:"T0858",src:"10.10.40.8",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
+  d:"PLC-Line1 changed from RUN to PROGRAM after a session from ENG-WS-01. Packaging line 1 output stopped. The recorded triage escalated this as priority P1."},
+ {id:"s05",title:"New remote session to the HMI from the VPN pool",v:"investigate",p:"P2",t:"T0822",src:"10.10.90.14",dst:"10.10.30.5",port:3389,proto:"RDP",unk:{label:"VPN pool host",level:"5"},
   d:"RDP session from 10.10.90.14 to 10.10.30.5. The account has not logged in to this HMI before."},
- {title:"Modbus unit ID and port sweep from a new host",v:"investigate",p:"P2",t:"T0846.001",src:"10.10.50.99",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",unk:{label:"New host",level:"4"},
+ {id:"s02",title:"Modbus unit ID and port sweep from a new host",v:"investigate",p:"P2",t:"T0846.001",src:"10.10.50.99",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",unk:{label:"New host",level:"4"},
   d:"Host 10.10.50.99 probed 10.10.20.0/24 on ports 502, 44818 and 20000 and tried Modbus unit IDs 1 to 247 within 90 seconds."},
- {title:"DNP3 responses from an unknown outstation",v:"investigate",p:"P2",t:"T1692.002",src:"10.10.20.99",dst:"10.10.30.10",port:20000,proto:"DNP3",unk:{label:"Unknown outstation",level:"1"},
+ {id:"s10",title:"DNP3 responses from an unknown outstation",v:"investigate",p:"P2",t:"T1692.002",src:"10.10.20.99",dst:"10.10.30.10",port:20000,proto:"DNP3",unk:{label:"Unknown outstation",level:"1"},
   d:"The SCADA master received unsolicited DNP3 responses from 10.10.20.99, which is not a configured outstation."},
- {title:"Repeated failed OPC UA logins",v:"investigate",p:"P2",t:"T0822",src:"10.10.50.7",dst:"10.10.30.10",port:4840,proto:"OPC UA",
+ {id:"s09",title:"Repeated failed OPC UA logins",v:"investigate",p:"P2",t:"T0822",src:"10.10.50.7",dst:"10.10.30.10",port:4840,proto:"OPC UA",
   d:"47 failed OPC UA session activations against 10.10.30.10 within 5 minutes from 10.10.50.7, using different usernames."},
- {title:"Engineering workstation reading PLC registers",v:"likely_benign",p:"P4",t:"",src:"10.10.40.8",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
-  d:"Modbus function code 3 from 10.10.40.8 to 10.10.20.11, 120 registers, polled every 5 seconds for 20 minutes."}
+ {id:"s06",title:"Engineering workstation reading PLC registers",v:"likely_benign",p:"P4",t:"",src:"10.10.40.8",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
+  d:"Modbus function code 3 from 10.10.40.8 to 10.10.20.11, 120 registers, polled every 5 seconds for 20 minutes."},
+ {id:"h02",title:"Historian polling line 2 input registers",v:"likely_benign",p:"P4",t:"",src:"10.10.40.20",dst:"10.10.20.12",port:502,proto:"Modbus/TCP",
+  d:"HIST-01 read 60 input registers from PLC-Line2 every 10 seconds for six hours. The saved triage judged this routine polling likely benign, priority P4."},
+ {id:"x03",title:"Approved PLC parameter write during the change window",v:"likely_benign",p:"P4",t:"",src:"10.10.40.8",dst:"10.10.20.11",port:502,proto:"Modbus/TCP",
+  d:"ENG-WS-01 wrote three registers to PLC-Line1 at 08:55 on Tuesday with change ticket CHG-2210. The saved triage judged this approved change likely benign, priority P4."},
+ {id:"x09",title:"Engineering read from line 2 during the change window",v:"likely_benign",p:"P4",t:"",src:"10.10.40.8",dst:"10.10.20.12",port:502,proto:"Modbus/TCP",
+  d:"ENG-WS-01 read 100 registers once from PLC-Line2 at 09:30 on Tuesday. No writes occurred. The saved triage judged this likely benign, priority P4."}
 ];
 var VLABEL={escalate:"Escalate",investigate:"Investigate",likely_benign:"Likely benign"};
-var VVAR={escalate:"--alarm",investigate:"--warn",likely_benign:"--live"};
+var VVAR={escalate:"--alarm",investigate:"--warn",likely_benign:"--benign"};
 
 /* ================= live console ================= */
 var HMI={ip:"10.10.30.5",name:"HMI-Line1"},HIST={ip:"10.10.40.20",name:"HIST-01"},
@@ -1597,20 +1819,23 @@ function restore(a){
   a.cleared=true;refresh();paint();
 }
 function resetAlarms(){
-  var before=alarms.length,hadSeg=!!segEvent;
-  segEvent=null;
+  var before=alarms.length,hadSeg=!!segEvent,recorded=selRec;
+  segEvent=null;selRec=null;
   alarms=alarms.filter(function(a){return !(a.ack&&a.cleared)});
   var removed=before-alarms.length;
   resetResult=removed?"Reset cleared "+removed+" alarm"+(removed===1?".":"s."):
-    (hadSeg?"Blocked-attempt information cleared.":"No alarms cleared.");
+    (hadSeg?"Blocked-attempt information cleared.":(recorded?"Recorded selection cleared.":"No alarms cleared."));
   firstOut=null;if(!alarms.length)alarmSeq=0;
   if(alarms.indexOf(active)<0)active=alarms.length?alarms[alarms.length-1]:null;
   refresh();
+  if(recorded&&curTab==="rec"){
+    recorded.btn.focus({preventScroll:true});recorded.btn.scrollIntoView({block:"nearest",behavior:"instant"});
+  }
 }
 function selectAlarm(a){active=a;cardOpen={facts:null,note:null};refresh()}
 /* is there anything drawn on the plant right now that the reader would want to look at? */
 function traceLive(){
-  return !!(alarms.length||segEvent||selRec||(curTab==="lim"&&LIM.trace));
+  return !!(alarms.length||segEvent||(selRec&&selRec.trace)||(curTab==="lim"&&LIM.trace));
 }
 var stageSeen=true;
 function paintTraceBtn(){
@@ -1639,7 +1864,7 @@ function revealAlarm(){
 }
 /* launching an attack clears the previous blocked note, so the panel shows this attempt */
 function clearSeg(){segEvent=null}
-/* the three live attacks and the eight recorded alerts as paths, so one model drives the
+/* the three live attacks and the recorded scenarios as paths, so one model drives the
    switch summary, the 3D traces and the recorded detail */
 function attackPath(kind){return pathBetween(kind==="scan"?NEWHOST:OFFICE,PLC,502,"4")}
 function recPath(a){
@@ -1679,7 +1904,7 @@ function paintRules(){
   var recStop=RECS.filter(function(a){return !segOf(recPath(a)).passed}).length;
   var sum=$("#seg-sum");sum.textContent="";
   sum.appendChild(el("b",null,stop+" of 3 live attacks stop"));
-  sum.appendChild(document.createTextNode(" \u00b7 "+recStop+" of 8 recorded alerts would stop \u00b7 simulated"));
+  sum.appendChild(document.createTextNode(" \u00b7 "+recStop+" of "+RECS.length+" recorded alerts would stop \u00b7 simulated"));
 }
 
 /* ================= 05 Segmentation ================= */
@@ -1930,7 +2155,7 @@ function paintWindows(){
   /* the informational window is deliberately left out of this count: it is not an alarm */
   var n=alarms.length,un=alarms.filter(function(a){return !a.ack}).length,anSt=$("#an-st");
   anSt.textContent=n?n+" ACTIVE · "+un+" UNACK"+(firstOut?" · FIRST OUT: "+KINDS[firstOut.kind].tag+" "+KINDS[firstOut.kind].txt.toUpperCase():""):"NO ALARM";
-  $("#an-ack").disabled=!un;$("#an-reset").disabled=!n&&!segEvent;
+  $("#an-ack").disabled=!un;$("#an-reset").disabled=!n&&!segEvent&&!selRec;
   var steps=[];
   if(un)steps.push("press Ack all");
   if(alarms.some(function(a){return !a.cleared&&a.kind!=="temp"}))steps.push("select each active alarm and press Restore from HMI-Line1");
@@ -1948,7 +2173,7 @@ function refresh(){
 function setButtons(){
   var off=queue.length>0;
   document.querySelectorAll(".atk").forEach(function(b){b.disabled=off||!!alarmOf(b.getAttribute("data-atk"))});
-  document.querySelectorAll("#recs button").forEach(function(b){b.disabled=off||alarms.length>0});
+  document.querySelectorAll("#recs button,#public-recs button").forEach(function(b){b.disabled=off||alarms.length>0});
   /* the HMI write needs the setpoint at normal; its restore needs it raised and no setpoint alarm
      (that alarm has its own Restore button) */
   var hw=$("#hmi-write"),hr=$("#hmi-restore");
@@ -2075,29 +2300,79 @@ $("#tab-lim").addEventListener("click",function(){showTab("lim")});
 $("#tab-live").addEventListener("click",function(){showTab("live")});
 $("#tab-rec").addEventListener("click",function(){showTab("rec")});
 function hostName(ip,a){return byIp[ip]?byIp[ip].name+" ("+ip+")":(a.unk?a.unk.label:"Unknown host")+" ("+ip+")"}
+function selectRecorded(a){
+  if(alarms.length)return;
+  selRec=a;resetResult="";paintRecs();paintWindows();paintTraceBtn();if(scene3d)scene3d.update();
+  var detail=$("#detail"),panel=$("#panel");
+  detail.focus({preventScroll:true});
+  if(getComputedStyle(panel).overflowY==="auto"&&panel.scrollHeight>panel.clientHeight){
+    var top=panel.scrollTop+detail.getBoundingClientRect().top-panel.getBoundingClientRect().top-12;
+    panel.scrollTo({top:top,behavior:"instant"});
+  }else detail.scrollIntoView({block:"start",behavior:"instant"});
+}
 RECS.forEach(function(a){
   var b=el("button");b.type="button";b.setAttribute("aria-pressed","false");
-  b.appendChild(el("i","dot v-"+a.v));b.appendChild(el("span",null,a.title));
-  b.addEventListener("click",function(){if(alarms.length)return;selRec=(selRec===a?null:a);paintRecs();if(scene3d)scene3d.update()});
+  var dot=el("i","dot v-"+a.v),label=el("span",null,a.title);dot.setAttribute("aria-hidden","true");
+  b.setAttribute("aria-label",a.title+". "+VLABEL[a.v]+", priority "+a.p);
+  b.appendChild(dot);b.appendChild(label);
+  b.addEventListener("click",function(){selectRecorded(a)});
   a.btn=b;a.trace={src:a.src,dst:a.dst,cvar:VVAR[a.v],unk:a.unk||null};
   Object.defineProperty(a.trace,"stopAt",{get:function(){return segOf(recPath(a)).stoppedAt}});
   $("#recs").appendChild(b);
 });
+PUBLIC_ALERTS.forEach(function(a){
+  var b=el("button");b.type="button";b.setAttribute("aria-pressed","false");
+  b.appendChild(el("i","dot"));b.appendChild(el("span",null,a.title));
+  b.addEventListener("click",function(){selectRecorded(a)});
+  a.btn=b;$("#public-recs").appendChild(b);
+});
 function paintRecs(){
-  RECS.forEach(function(x){x.btn.setAttribute("aria-pressed",x===selRec?"true":"false")});
+  RECS.concat(PUBLIC_ALERTS).forEach(function(x){x.btn.setAttribute("aria-pressed",x===selRec?"true":"false")});
   var d=$("#detail");d.textContent="";
   if(!selRec){d.appendChild(el("p","empty","Pick an alert to trace it through the plant."));return}
   var a=selRec;
+  var back=el("button","btn ghost","Back to alerts");back.type="button";back.id="rec-back";
+  back.addEventListener("click",function(){a.btn.focus({preventScroll:true});a.btn.scrollIntoView({block:"nearest",behavior:"instant"})});
+  var controls=el("div","btnrow"),reset=el("button","btn ghost","Reset selection");reset.type="button";reset.id="rec-reset";
+  reset.addEventListener("click",resetAlarms);controls.appendChild(back);controls.appendChild(reset);d.appendChild(controls);
+  if(a.kind==="public"){
+    d.appendChild(el("span","badge g-rec","Documented real-world incident"));
+    d.appendChild(el("h3",null,a.title));
+    d.appendChild(el("p",null,a.description));
+    d.appendChild(el("p",null,a.impact));
+    d.appendChild(factsEl([["Publisher",a.publisher],["Published",a.published],
+      ["Evidence", "Official public alert"],["SentinelOT triage","Not run on this incident"],
+      ["Plant trace","Not available: this incident is outside the simulated plant"]]));
+    d.appendChild(el("p","note","This is a summary of a documented incident, not a sensor alert captured by SentinelOT. No raw device log, victim IP address or packet capture is supplied here. No AI verdict or priority is attributed to the publisher."));
+    a.sources.forEach(function(source){
+      var p=el("p"),link=el("a",null,source.title);link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";p.appendChild(link);d.appendChild(p);
+    });
+    return;
+  }
   d.appendChild(el("span","badge v-"+a.v,VLABEL[a.v]+", priority "+a.p));
   d.appendChild(el("h3",null,a.title));
   d.appendChild(el("p",null,a.d));
   var r=segOf(recPath(a));
   d.appendChild(factsEl([["From",hostName(a.src,a)],["To",hostName(a.dst,a)],
-    ["Protocol",a.proto+" \u00b7 port "+a.port],
+    ["Trace protocol",a.proto+" \u00b7 port "+a.port],
     ["ATT&CK for ICS",a.t||"No technique mapped"],["Crossed",fwNames(a.trace)],
     ["Under these rules",r.passed
       ?(recPath(a).approved?"Passes: an approved flow, which no switch touches":"Passes: no rule set to DENY on its route")
       :"Stopped at "+r.stoppedAt+" (rule "+r.stoppedBy+")"]]));
+  var input=REC_ALERTS[a.id],original=el("section","original-alert");
+  original.setAttribute("aria-label","Original scenario alert");
+  original.appendChild(el("h4",null,"Original scenario alert"));
+  original.appendChild(el("p","note","Synthetic input from the project’s scenario dataset. This is not a production alert or a live feed."));
+  original.appendChild(el("p","original-title",input.title));
+  original.appendChild(el("p","original-description",input.description));
+  original.appendChild(factsEl([["Alert ID",input.alert_id],["Timestamp",input.timestamp],
+    ["Source",input.source],["Source severity",input.severity_src||"Not supplied"],
+    ["Input protocol",input.protocol||"Not supplied"],["Source IP",input.src_ip||"Not supplied"],
+    ["Destination IP",input.dst_ip||"Not supplied"]]));
+  if(input.protocol==="enip")original.appendChild(el("p","note","The original scenario reports EtherNet/IP. The plant drawing uses a simplified Modbus/TCP route for this recorded trace."));
+  var raw=el("details"),summary=el("summary",null,"View original alert JSON"),pre=el("pre"),code=el("code",null,JSON.stringify(input,null,2));
+  pre.tabIndex=0;pre.setAttribute("aria-label","Original scenario alert JSON");
+  pre.appendChild(code);raw.appendChild(summary);raw.appendChild(pre);original.appendChild(raw);d.appendChild(original);
 }
 function showCard(s){
   var c=$("#card");c.textContent="";
@@ -2565,7 +2840,7 @@ function build(){
       :(curTab==="seg"?((!SEGV.cellPath&&SEGV.touched&&SEGV.hostTrace)?[SEGV.hostTrace]:[])
       :((curTab==="lim"&&LIM.trace)?[LIM.trace]
       :(alarms.length?alarms.map(function(a){return a.trace})
-      :(segEvent?[segEvent.trace]:(selRec?[selRec.trace]:[])))));
+      :(segEvent?[segEvent.trace]:(selRec&&selRec.trace?[selRec.trace]:[])))));
     traces.forEach(function(tr,ti){
       /* a denied path ends at the firewall that stopped it: the destination is never reached, so it
          is not lit, and neither is any firewall further down the route */

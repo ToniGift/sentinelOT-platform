@@ -44,6 +44,8 @@ PAIRS = [
     ("pressed tab and selected plate: page on ink", "--bg", "--ink", 4.5),
     ("pass badge: page on value colour", "--bg", "--live", 4.5),
     ("recorded badge: page on muted", "--bg", "--mute", 4.5),
+    ("benign recorded badge text on blue", "--on-benign", "--benign", 4.5),
+    ("blue recorded dot against the panel", "--benign", "--well", 3.0),
     ("strong rules against the page (not text)", "--rule", "--bg", 3.0),
     ("floor hatching against the page (not text)", "--slab", "--bg", 3.0),
     ("equipment outlines against the page (not text)", "--edge", "--bg", 3.0),

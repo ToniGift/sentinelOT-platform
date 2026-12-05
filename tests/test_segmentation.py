@@ -42,15 +42,19 @@ PATHS = [
     ("attack:setpoint", "L4", "L1", 502, False),
     ("attack:robot", "L4", "L1", 502, False),
     ("attack:scan", "L4", "L1", 502, False),
-    # the eight recorded alerts
+    # the twelve recorded scenarios
     ("rec:1 office PC writes a coil", "L4", "L1", 502, False),
     ("rec:2 PLC program download", "L3", "L1", 502, True),
     ("rec:3 setpoint out of range", "L2", "L1", 502, True),
-    ("rec:4 VPN pool to the HMI", "L5", "L2", 3389, False),
-    ("rec:5 unit ID and port sweep", "L4", "L1", 502, False),
-    ("rec:6 DNP3 from an unknown outstation", "L1", "L2", 20000, False),
-    ("rec:7 failed OPC UA logins", "L4", "L2", 4840, False),
-    ("rec:8 workstation reads registers", "L3", "L1", 502, True),
+    ("rec:4 controller mode change", "L3", "L1", 502, True),
+    ("rec:5 VPN pool to the HMI", "L5", "L2", 3389, False),
+    ("rec:6 unit ID and port sweep", "L4", "L1", 502, False),
+    ("rec:7 DNP3 from an unknown outstation", "L1", "L2", 20000, False),
+    ("rec:8 failed OPC UA logins", "L4", "L2", 4840, False),
+    ("rec:9 workstation reads registers", "L3", "L1", 502, True),
+    ("rec:10 historian polling", "L3", "L1", 502, True),
+    ("rec:11 approved parameter write", "L3", "L1", 502, True),
+    ("rec:12 engineering read line 2", "L3", "L1", 502, True),
     # normal polling, which must keep running whatever the switches say
     ("poll:HMI-Line1 to PLC-101", "L2", "L1", 502, True),
     ("poll:HIST-01 to PLC-101", "L3", "L1", 502, True),
@@ -114,7 +118,7 @@ def ask(page, path, denied):
 @pytest.mark.parametrize("path,denied", CASES,
                          ids=[case_id(*c) for c in CASES])
 def test_every_path_against_every_combination_of_switches(page, path, denied):
-    """All 13 paths x 16 switch combinations (208 cases), against the independent table above."""
+    """All 17 paths x 16 switch combinations (272 cases), against the independent table above."""
     got = ask(page, path, denied)
     want = expected_stop(path[1], path[2], path[3], path[4], denied)
     assert got["stoppedAt"] == want
@@ -131,23 +135,23 @@ def test_the_live_attacks_are_stopped_by_any_one_of_302_303_or_304(page):
         assert ask(page, path, set())["passed"] is True
 
 
-def test_alert_4_is_stopped_by_any_one_of_301_302_or_303(page):
-    path = next(p for p in PATHS if p[0].startswith("rec:4"))
+def test_alert_5_is_stopped_by_any_one_of_301_302_or_303(page):
+    path = next(p for p in PATHS if p[0].startswith("rec:5"))
     for fw in ("FW-301", "FW-302", "FW-303"):
         assert ask(page, path, {fw})["stoppedAt"] == fw
     assert ask(page, path, {"FW-304"})["passed"] is True
 
 
-def test_alert_7_is_stopped_by_302_or_303_only(page):
-    path = next(p for p in PATHS if p[0].startswith("rec:7"))
+def test_alert_8_is_stopped_by_302_or_303_only(page):
+    path = next(p for p in PATHS if p[0].startswith("rec:8"))
     assert ask(page, path, {"FW-302"})["stoppedAt"] == "FW-302"
     assert ask(page, path, {"FW-303"})["stoppedAt"] == "FW-303"
     assert ask(page, path, {"FW-301"})["passed"] is True
     assert ask(page, path, {"FW-304"})["passed"] is True
 
 
-def test_alert_6_is_stopped_by_304_only(page):
-    path = next(p for p in PATHS if p[0].startswith("rec:6"))
+def test_alert_7_is_stopped_by_304_only(page):
+    path = next(p for p in PATHS if p[0].startswith("rec:7"))
     assert ask(page, path, {"FW-304"})["stoppedAt"] == "FW-304"
     for fw in ("FW-301", "FW-302", "FW-303"):
         assert ask(page, path, {fw})["passed"] is True
@@ -176,7 +180,7 @@ def test_the_first_deny_on_the_route_is_the_one_that_stops_it(page):
     assert ask(page, path, {"FW-302", "FW-303", "FW-304"})["stoppedAt"] == "FW-302"
     assert ask(page, path, {"FW-303", "FW-304"})["stoppedAt"] == "FW-303"
     assert ask(page, path, {"FW-304"})["stoppedAt"] == "FW-304"
-    up = next(p for p in PATHS if p[0].startswith("rec:4"))           # L5 down to L2
+    up = next(p for p in PATHS if p[0].startswith("rec:5"))           # L5 down to L2
     assert ask(page, up, {"FW-301", "FW-303"})["stoppedAt"] == "FW-301"
 
 
