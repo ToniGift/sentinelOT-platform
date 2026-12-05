@@ -2,8 +2,6 @@
 
 **An interactive OT security and alarm-validation prototype for a simulated packaging plant.**
 
-[Read the manual online](docs/MANUAL.md) · [Download the Word manual](https://github.com/ToniGift/sentinelOT-platform/raw/refs/heads/main/docs/SentinelOT-User-Manual.docx)
-
 SentinelOT shows how an industrial alert relates to machines, network zones and
 process conditions. It combines a browser-based 3D plant, an AI alert-triage
 backend, and AlarmOps checks that identify alarm-limit changes which would hide
