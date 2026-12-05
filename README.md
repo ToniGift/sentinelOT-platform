@@ -1,3 +1,5 @@
+![SentinelOT Platform banner illustrating a simulated industrial plant, network paths and desktop and mobile interfaces](docs/images/sentinelot-banner.png)
+
 # SentinelOT Platform
 
 **An interactive OT security and alarm-validation prototype for a simulated packaging plant.**
@@ -9,6 +11,15 @@ faults.
 
 The plant and its traffic are simulated. The platform recommends actions for
 human review; it does not send control commands to real equipment.
+
+## Scope
+
+SentinelOT is a prototype for learning, demonstration and experimentation. Its
+live plant is simulated, its recorded scenario inputs are synthetic, and its
+alarm-limit dataset is generated. The optional lab adapters are implemented and
+unit tested, but have not been validated against a live lab. A real deployment
+would require site-specific inventories, access controls, validation and operating
+procedures. Backend triage sends alert content to external model/search services.
 
 ![SentinelOT showing a simulated unauthorized setpoint write, its path through the plant and the resulting alarm](docs/images/plant-demo.png)
 
@@ -268,14 +279,7 @@ sentinelOT-platform/
 └── docs/         Detailed documentation and images
 ```
 
-## Scope and further reading
-
-SentinelOT is a prototype for learning, demonstration and experimentation. Its
-live plant is simulated, its recorded scenario inputs are synthetic, and its
-alarm-limit dataset is generated. The optional lab adapters are implemented and
-unit tested, but have not been validated against a live lab. A real deployment
-would require site-specific inventories, access controls, validation and operating
-procedures. Backend triage sends alert content to external model/search services.
+## Further reading
 
 - [How it works](docs/HOW_IT_WORKS.md)
 - [Plant model](docs/TEST_PLANT.md)
