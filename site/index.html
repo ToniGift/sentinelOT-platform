@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SentinelOT: OT security demo, simulated plant</title>
+<title>SentinelOT Platform: OT security demo, simulated plant</title>
 <meta name="description" content="A simulated packaging plant in 3D. Send a simulated Modbus attack, switch firewall rules on and off, see network segmentation, and try an alarm-limit change. Everything on the page is invented and runs in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="SentinelOT">
-<meta property="og:title" content="SentinelOT: OT security demo, simulated plant">
+<meta property="og:site_name" content="SentinelOT Platform">
+<meta property="og:title" content="SentinelOT Platform: OT security demo, simulated plant">
 <meta property="og:description" content="A simulated packaging plant in 3D. Send a simulated Modbus attack, switch firewall rules on and off, see network segmentation, and try an alarm-limit change. Everything on the page is invented and runs in your browser.">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F4F1E8'/%3E%3Cg fill='none' stroke='%2314171A' stroke-width='2'%3E%3Crect x='3' y='3' width='26' height='26'/%3E%3Cpath d='M3 21h26M16 3v18'/%3E%3C/g%3E%3Crect x='5' y='23' width='10' height='4' fill='%23B3261E'/%3E%3C/svg%3E">
@@ -85,10 +85,13 @@ button,input,select{font-family:inherit}
 .simtag{font-family:var(--head);font-weight:800;font-size:14px;letter-spacing:.1em;border:1px solid var(--rule);padding:2px 7px;color:var(--ink);white-space:nowrap}
 
 /* first screen: one plain sentence */
-.intro{display:grid;grid-template-columns:auto minmax(0,74ch);gap:4px 24px;padding:9px 14px 8px;align-items:baseline}
-.intro h1{margin:0;font-size:clamp(20px,2.2vw,26px);line-height:1;letter-spacing:.04em;white-space:nowrap}
-.intro p{margin:0;font-size:15px}
+.intro{display:grid;gap:8px;padding:18px 14px 14px}
+.intro h1{margin:0;max-width:22ch;font-size:clamp(28px,4vw,48px);line-height:1.02;letter-spacing:.02em}
+.intro p{margin:0;max-width:76ch;font-size:16px}
 .intro p b{font-weight:600}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.hero-actions .btn{text-decoration:none;display:inline-block}
+.hero-status{border-top:1px solid var(--line);padding-top:8px;font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.02em}
 
 /* board */
 .board{margin:0 4px;border-top:1px solid var(--rule)}
@@ -487,8 +490,10 @@ footer p{margin:0;max-width:110ch}
   .win{min-height:84px}
   .win .w-txt{font-size:20px}
   .strip{grid-template-columns:auto 1fr}
-  .st-title,.st-nav,.st-meta .x3{display:none}
-  .st-right{flex-wrap:nowrap;gap:8px;justify-content:flex-end}
+  .st-title,.st-meta .x3{display:none}
+  .st-right{flex-wrap:wrap}
+  .st-nav{display:flex;order:3;flex:1 0 100%;overflow-x:auto;gap:12px;padding:6px 0 0;border-top:1px solid var(--line);white-space:nowrap}
+  .st-right{flex-wrap:wrap;gap:8px;justify-content:flex-end}
   .st-meta .lg,.simtag .lg{display:none}
   .st-meta .sm,.simtag .sm{display:inline}
   .st-meta{grid-template-columns:repeat(2,auto)}
@@ -498,7 +503,7 @@ footer p{margin:0;max-width:110ch}
   .st-meta{grid-template-columns:repeat(2,auto);gap:0 10px}
   .strip > *{padding:6px 8px}
   .mark{font-size:20px}
-  .intro{padding:10px 12px}
+  .intro{padding:14px 12px 12px}
   .intro p{font-size:15.5px}
   .tools .lg{display:none}
   .tools .sm{display:inline}
@@ -515,10 +520,10 @@ footer p{margin:0;max-width:110ch}
 </style>
 </head>
 <body>
-<div class="sheet">
+<div class="sheet" id="top">
 
 <header class="strip">
-  <a class="mark" href="#demo">SENTINELOT</a>
+  <a class="mark" href="#top" aria-label="SentinelOT Platform home">SENTINELOT PLATFORM</a>
   <div class="st-title"><b>OT security demo</b><span>Packaging plant, line 1</span></div>
   <div class="st-right">
     <dl class="st-meta">
@@ -528,15 +533,17 @@ footer p{margin:0;max-width:110ch}
       <div><dt>Sheet</dt><dd><span class="lg">1 of 1</span><span class="sm">1/1</span></dd></div>
       <div class="x2 x3"><dt>Drawn</dt><dd>ToniGift</dd></div>
     </dl>
-    <nav class="st-nav" aria-label="Sections"><a href="#demo">Plant</a><a href="#equipment">Tags</a><a href="#method">Method</a><a href="#about">About</a></nav>
+    <nav class="st-nav" aria-label="Sections"><a href="#demo">Demo</a><a href="#method">How it works</a><a href="#about">About</a><a href="https://github.com/ToniGift/sentinelOT-platform" target="_blank" rel="noopener">GitHub</a><a href="#contact">Contact</a></nav>
     <span class="simtag"><span class="lg">SIMULATED</span><span class="sm">SIM</span></span>
     <button type="button" class="sq" id="theme" aria-label="Switch colour scheme"></button>
   </div>
 </header>
 
-<section class="intro">
-  <h1>PLC-101 write watch</h1>
-  <p><b>SentinelOT watches a simulated plant’s Modbus traffic, flags writes that don’t belong and checks alarm-limit changes. It recommends, never acts:</b> a person acknowledges every alarm.</p>
+<section class="intro" aria-label="SentinelOT Platform introduction">
+  <h1>Spot unauthorised PLC writes before they become process alarms</h1>
+  <p>SentinelOT Platform is a working OT security prototype using a simulated industrial plant. Built by Anthony Afonughe. Open to OT security roles and pilot conversations.</p>
+  <div class="hero-actions"><a class="btn" href="#demo">Try the 2-minute demo</a><a class="btn ghost" href="https://github.com/ToniGift/sentinelOT-platform" target="_blank" rel="noopener">GitHub</a><a class="btn ghost" href="#contact">Contact me</a></div>
+  <div class="hero-status">Working prototype • Simulated plant • No real control • Human review before risky actions</div>
 </section>
 
 <section class="board" id="demo" aria-label="Live demo">
@@ -593,9 +600,9 @@ footer p{margin:0;max-width:110ch}
           <button type="button" class="btn ghost" id="quiet-link"></button>
           <h3 class="sub">After the write</h3>
           <div id="quiet-result"></div>
-          <p class="note"><b>Why the security alarm is raised.</b> In this live demo’s detector it exists only because the write came from a host that is not an approved master. The rule looks at who is writing, not at the value. Recorded alert 3 (Recorded tab) is a setpoint written from the HMI, an approved master, and the full SentinelOT pipeline escalated it because the value was outside its normal range.</p>
+          <p class="note"><b>Why the security alarm is raised.</b> In this live demo’s detector it exists only because the write came from a host that is not an approved master. The rule looks at who is writing, not at the value. Recorded alert 3 (Recorded tab) is a setpoint written from the HMI, an approved master, and the full SentinelOT Platform pipeline escalated it because the value was outside its normal range.</p>
           <h3 class="sub">Same write from HMI-Line1</h3>
-          <p class="note">The same 240 °C write, sent from HMI-Line1, an approved master. In this live demo’s detector it raises no security alarm, because that rule only looks at who is writing. With the limit as protected, TT-101 still fires once the sealer passes 190 °C. With it widened, nothing fires while the sealer climbs to 240 °C. That is a limit of this demo’s detector, not of SentinelOT as a whole: recorded alert 3 shows the full pipeline catching an HMI write by its value.</p>
+          <p class="note">The same 240 °C write, sent from HMI-Line1, an approved master. In this live demo’s detector it raises no security alarm, because that rule only looks at who is writing. With the limit as protected, TT-101 still fires once the sealer passes 190 °C. With it widened, nothing fires while the sealer climbs to 240 °C. That is a limit of this demo’s detector, not of SentinelOT Platform as a whole: recorded alert 3 shows the full pipeline catching an HMI write by its value.</p>
           <div class="limbtns">
             <button type="button" class="btn" id="hmi-write"></button>
             <button type="button" class="btn ghost" id="hmi-restore"></button>
@@ -615,7 +622,7 @@ footer p{margin:0;max-width:110ch}
       </div>
 
       <div class="pane" id="pane-rec" hidden>
-        <p class="note">Synthetic scenario alerts with the verdict SentinelOT returned in its evaluation run. Select one to see the original scenario input and its plant trace.</p>
+        <p class="note">Synthetic scenario alerts with the verdict SentinelOT Platform returned in its evaluation run. Select one to see the original scenario input and its plant trace.</p>
         <div class="rec-legend" aria-label="Simulated alert colors">
           <span><i class="dot v-escalate" aria-hidden="true"></i>Red: Escalate</span>
           <span><i class="dot v-investigate" aria-hidden="true"></i>Yellow: Investigate</span>
@@ -728,18 +735,17 @@ footer p{margin:0;max-width:110ch}
       <table class="tb">
         <tr><th scope="row">Dwg no.</th><td>SOT-0001</td><th scope="row">Rev</th><td>E</td></tr>
         <tr><th scope="row">Title</th><td colspan="3">OT security demo, packaging plant line 1, simulated</td></tr>
-        <tr><th scope="row">Drawn</th><td>ToniGift</td><th scope="row">Scale</th><td>NTS</td></tr>
-        <tr><th scope="row">Checked</th><td></td><th scope="row">Sheet</th><td>1 of 1</td></tr>
-        <tr><th scope="row">Approved</th><td></td><th scope="row">Date</th><td>2026-11-13</td></tr>
+        <tr><th scope="row">Identity</th><td colspan="3">Anthony Afonughe — GitHub: ToniGift</td></tr>
+        <tr><th scope="row">Scale</th><td>NTS</td><th scope="row">Sheet</th><td>1 of 1</td></tr>
       </table>
       <table class="rev">
-        <thead><tr><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Description</th><th scope="col"><abbr title="Checked">Chk</abbr></th><th scope="col"><abbr title="Approved">App</abbr></th></tr></thead>
+        <thead><tr><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Description</th></tr></thead>
         <tbody>
-          <tr><td>A</td><td class="d">2026-10-06</td><td>Hackathon build: triage and its evaluation run</td><td class="blank"></td><td class="blank"></td></tr>
-          <tr><td>B</td><td class="d">2026-11-12</td><td>Imported here; 3D plant; AlarmOps connected as a module</td><td class="blank"></td><td class="blank"></td></tr>
-          <tr><td>C</td><td class="d">2026-11-13</td><td>Pan; What-if sandbox; README</td><td class="blank"></td><td class="blank"></td></tr>
-          <tr><td>D</td><td class="d">2026-11-13</td><td>Drawing-sheet layout; annunciator; tag plates</td><td class="blank"></td><td class="blank"></td></tr>
-          <tr><td>E</td><td class="d">2026-11-13</td><td>Firewall rule editor; zone and conduit model</td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td>A</td><td class="d">2026-10-06</td><td>Hackathon build: triage and its evaluation run</td></tr>
+          <tr><td>B</td><td class="d">2026-11-12</td><td>Imported here; 3D plant; AlarmOps connected as a module</td></tr>
+          <tr><td>C</td><td class="d">2026-11-13</td><td>Pan; What-if sandbox; README</td></tr>
+          <tr><td>D</td><td class="d">2026-11-13</td><td>Drawing-sheet layout; annunciator; tag plates</td></tr>
+          <tr><td>E</td><td class="d">2026-11-13</td><td>Firewall rule editor; zone and conduit model</td></tr>
         </tbody>
       </table>
     </section>
@@ -808,7 +814,7 @@ footer p{margin:0;max-width:110ch}
 
     <div>
       <p>I’m an OT/ICS security engineer based in Bydgoszcz, Poland. I spent about three years on the floor of a manufacturing plant, working across PLC, SCADA, HMI, DCS and RTU systems, so I build security tools around how plants really run.</p>
-      <p>SentinelOT is my prototype for OT security a small factory can install without a security team.</p>
+      <p>SentinelOT Platform is my expanded system combining AlarmOps, firewall rules and network segmentation for OT security demonstrations.</p>
     </div>
     <dl class="cv">
       <div><dt>Experience</dt><dd>About 3 years hands-on across PLC, SCADA, HMI, DCS and RTU environments</dd></div>
@@ -823,15 +829,16 @@ footer p{margin:0;max-width:110ch}
 <section class="sec" id="contact">
   <h2><span class="n">09</span>Contact</h2>
   <div class="body">
-    <p class="tagline">Hiring for OT security, or running a plant?</p>
+    <p class="tagline">Open to OT Engineer, ICS/SCADA Security and OT SOC roles.</p>
     <div class="contact">
-      <a class="btn" href="mailto:anthonygift2019@gmail.com?subject=OT%20security%20role">Email me about a role</a>
-      <a class="btn ghost" href="mailto:anthonygift2019@gmail.com?subject=SentinelOT%20pilot">Ask about a SentinelOT pilot</a>
+      <span class="btn" role="note">Email: TODO — add clean email</span>
+      <a class="btn ghost" href="https://www.linkedin.com/in/toni-gift" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn ghost" href="https://github.com/ToniGift/sentinelOT-platform" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </section>
 
-<footer><p>The plant, hosts and traffic on this page are invented and simulated in your browser. No real control system is connected. The recorded verdicts are the ones SentinelOT returned in its evaluation run on 6 October 2026. Demo only, not in the project’s asset file: the internet and VPN-GW-01 (level 5), the four firewalls FW-Edge, FW-IT-DMZ, FW-DMZ-OT and FW-Cell-1, ERP-SRV-01, MES-SRV-01, AD-OT-01, DCS-OPS-01, DCS-SRV-01 and DCS-CTRL-01 (the DCS and its server and operator station), TANK-Utility-1, PUMP-Utility-1, FLOW-Meter-1, SEALER-Line1, ROBOT-Pick-1 and MOTOR-Conveyor-1. The signal tags TT-101, ST-101, LT-501, PT-501 and TIC-101 are drawn for the demo too. The other 14 assets come from the project’s asset file. The Alarm limits results come from replaying a generated dataset with labelled faults. They are not measurements from a plant. The What-if tab runs a simplified demo model in your browser, not plant physics: the tank fill, the pump and flow response, the sealer lag and the conveyor backlog are invented for the demo, and nothing is sent anywhere. Tags are ISA-style, assigned for this demo. The Segmentation tab's subnets and VLAN numbers are derived from the demo addresses, one per level, and are demo-only, as are its firewall rules, its flow matrix and its reach counter: none of it is a recommendation for a real plant.</p></footer>
+<footer><p>SentinelOT Platform is a simulated demo; no real control system is connected. Location: Poland. <a href="https://www.linkedin.com/in/toni-gift" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/ToniGift/sentinelOT-platform" target="_blank" rel="noopener">GitHub</a>. Privacy: this static demo does not collect or store personal data. © 2026 Anthony Afonughe.</p></footer>
 </div>
 
 <script id="process-model">
@@ -906,7 +913,7 @@ function alarmRaised(v,lim){var s=alarmState(v,lim);return s==="high"||s==="high
      write   {approved: bool, value: number}  who wrote it, and the temperature it commands
      limits  {low_low, low, high, high_high}  the sealer limits in force
    security: the live demo's detector raises its security alarm only for a write from a host that is
-             not an approved master. It does not look at the value. (The full SentinelOT pipeline
+             not an approved master. It does not look at the value. (The full SentinelOT Platform pipeline
              also judges the value, which is why recorded alert 3 was escalated; this function
              models the live demo's detector only.)
    process:  whether the limits raise a high alarm at the commanded value. */
@@ -1628,10 +1635,10 @@ function segBlocked(f,r){
     label:rule?rule.label:"",
     trace:{src:f.src.ip,dst:f.dst.ip,cvar:"--mute",stopAt:r.stoppedAt,
            unk:byIp[f.src.ip]?null:{label:f.src.name,level:"4"}},
-    who:"Not seen by SentinelOT \u00b7 simulated firewall log",
+    who:"Not seen by SentinelOT Platform \u00b7 simulated firewall log",
     note:f.src.name+" "+n[0]+". "+r.stoppedAt+" denied it under rule "+r.stoppedBy+
          " and no frame reached the controller.\n\n"+n[1]+
-         "\n\nThe frames never reached the mirror port, so the Modbus sensor saw nothing: this entry comes from the firewall log, not from SentinelOT. Worth asking why that host is addressing a controller at all. The attempt is the finding, not the result."};
+         "\n\nThe frames never reached the mirror port, so the Modbus sensor saw nothing: this entry comes from the firewall log, not from SentinelOT Platform. Worth asking why that host is addressing a controller at all. The attempt is the finding, not the result."};
   active=null;refresh();
 }
 function simulate(){
@@ -1758,7 +1765,7 @@ function paintAlarm(){
     var g=segEvent;
     cls("alarm quiet");
     box.appendChild(el("span","badge g-rec","Blocked by "+g.fw));
-    box.appendChild(el("h3",null,"Stopped at the firewall, not by SentinelOT"));
+    box.appendChild(el("h3",null,"Stopped at the firewall, not by SentinelOT Platform"));
     box.appendChild(factsEl([["Source",g.src.ip?g.src.ip+" ("+g.src.name+")":g.src.name],
       ["Denied by",g.fw+" \u00b7 rule "+g.rule]]));
     var gd=fold("facts","Alarm detail");
@@ -2341,9 +2348,9 @@ function paintRecs(){
     d.appendChild(el("p",null,a.description));
     d.appendChild(el("p",null,a.impact));
     d.appendChild(factsEl([["Publisher",a.publisher],["Published",a.published],
-      ["Evidence", "Official public alert"],["SentinelOT triage","Not run on this incident"],
+      ["Evidence", "Official public alert"],["SentinelOT Platform triage","Not run on this incident"],
       ["Plant trace","Not available: this incident is outside the simulated plant"]]));
-    d.appendChild(el("p","note","This is a summary of a documented incident, not a sensor alert captured by SentinelOT. No raw device log, victim IP address or packet capture is supplied here. No AI verdict or priority is attributed to the publisher."));
+    d.appendChild(el("p","note","This is a summary of a documented incident, not a sensor alert captured by SentinelOT Platform. No raw device log, victim IP address or packet capture is supplied here. No AI verdict or priority is attributed to the publisher."));
     a.sources.forEach(function(source){
       var p=el("p"),link=el("a",null,source.title);link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";p.appendChild(link);d.appendChild(p);
     });
