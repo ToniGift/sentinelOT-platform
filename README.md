@@ -1,242 +1,143 @@
 # SentinelOT Platform
 
-![SentinelOT Platform banner illustrating a simulated industrial plant, network paths and desktop and mobile interfaces](docs/images/sentinelot-banner.png)
+![SentinelOT Platform 3D plant, network paths, and responsive interfaces](docs/images/sentinelot-banner.png)
 
-**An interactive OT security and alarm-validation prototype for a simulated packaging plant.**
+An interactive OT security platform for tracing simulated PLC attacks through a Purdue-style plant, validating alarm changes, and supporting a human operator’s decision.
 
-SentinelOT shows how an industrial alert relates to machines, network zones and
-process conditions. It combines a browser-based 3D plant, an AI alert-triage
-backend, and AlarmOps checks that identify alarm-limit changes which would hide
-faults.
-
-The plant and its traffic are simulated. The platform recommends actions for
-human review; it does not send control commands to real equipment.
-
-## Scope
-
-SentinelOT is a prototype for learning, demonstration and experimentation. Its
-live plant is simulated, its recorded scenario inputs are synthetic, and its
-alarm-limit dataset is generated. The optional lab adapters are implemented and
-unit tested, but have not been validated against a live lab. A real deployment
-would require site-specific inventories, access controls, validation and operating
-procedures. Backend triage sends alert content to external model/search services.
+[Live demo](https://sentinelot-platform-site.vercel.app/) · [Repository](https://github.com/ToniGift/sentinelOT-platform)
 
 ![SentinelOT showing a simulated unauthorized setpoint write, its path through the plant and the resulting alarm](docs/images/plant-demo.png)
 
-*Current application screenshot: an office host writes a 240 °C sealer setpoint.
-The red trace shows the simulated route to PLC-Line1.*
+## Try it in two minutes
 
-## What you can do
-
-| View | What it demonstrates |
-|---|---|
-| **Live attack** | Simulated Modbus/TCP writes, a register scan, process consequences and operator alarm handling |
-| **Recorded** | Twelve saved scenario verdicts, original alert fields and JSON, plus a separately sourced CISA public incident alert |
-| **Limits** | How proposed alarm limits change fault detection, with live AlarmOps checks when the backend is available |
-| **What-if** | A browser sandbox for sealer temperature, conveyor speed, tank level, pressure and flow |
-| **Segmentation** | Firewall switches, zone-to-zone reachability and the difference between approved and unapproved network paths |
-
-The 3D view follows Purdue levels 0–5, including a DMZ at level 3.5. Selecting an
-asset or a recorded scenario connects its network position to the equipment it
-affects. The simulation includes Modbus/TCP, DNP3, OPC UA and RDP scenarios; these
-are demonstrations, not implementations of those protocol servers.
-
-### Mobile-responsive interface
-
-The plant interface adapts to desktop, tablet and phone screens. On smaller
-screens, panels stack vertically, alert details are compact, and the 3D view
-reduces label clutter. Touch gestures support plant navigation, and **Show trace**
-returns you to the plant when a trace is active. Selecting a recorded alert
-brings its result into view; **Back to alerts** and **Reset selection** work on
-mobile too. Browser tests cover phone and desktop layouts.
-
-## Architecture
-
-The **static showcase** and **Python service** are separate ways to use the project.
-Vercel can serve the showcase by itself. AI triage and fresh AlarmOps calculations
-require the Python service.
-
-```mermaid
-flowchart TD
-    Static["Static showcase: site/index.html"] --> Plant["Browser: 3D plant, simulation and recorded alerts"]
-    Plant --> BrowserModel["JavaScript process and network models"]
-    TriageUI["Triage interface: static/index.html"] --> API
-    Plant -->|"Optional: live alarm-limit requests"| API
-
-    subgraph Backend["Python service"]
-        API["FastAPI routes"] --> Pipeline["Five-agent alert triage"]
-        Pipeline --> Checks["Code validation and safety checks"]
-        Checks --> Store[("SQLite saved results")]
-        API -->|"Read saved results"| Store
-        API --> AlarmOps["AlarmOps replay and change gate"]
-    end
-
-    Inventory["Asset inventory and ATT&CK for ICS catalogue"] --> Pipeline
-    Pipeline <-->|"Model requests"| Models["Nebius model API"]
-    Pipeline <-->|"Threat-intelligence search"| Search["Tavily API"]
-    PlantData["Generated sensor data, fault labels and alarm rules"] --> AlarmOps
-    Lab["Optional lab adapters: ELK and passive Modbus sniffer"] -.->|"Alert input; lab integration not validated"| API
-```
-
-The triage agents perform **intake, threat-intelligence analysis, ATT&CK mapping,
-triage and advice**. Code checks validate model outputs, evidence references,
-technique IDs and priority consistency. Saved results are stored in SQLite.
-
-AlarmOps is bundled in `alarmops/` and imported as a library. The main platform
-does not need a second AlarmOps web service. Its change gate replays generated
-readings against current and proposed limits, then reports detection changes,
-missed faults and gate violations.
-
-The Live tab uses fixed browser detection rules. Its analyst explanation uses a
-prewritten fallback when live AI is unavailable; this is separate from the
-five-agent backend triage pipeline.
-
-## Quick start: browser demo
-
-Use this option to explore the plant without API keys or Python packages.
-From the repository folder:
-
-```powershell
-python -m http.server 8080 --bind 127.0.0.1 --directory site
-```
-
-Open **http://localhost:8080**. Stop the server with **Ctrl+C**.
-
-The 3D view needs a WebGL-capable browser and access to the three.js CDN. The
-simulation also opens directly from `site/index.html`; a local HTTP server is
-recommended for a consistent browser experience.
-
-### Try the main flows
-
-1. **Launch an attack.** On **Live attack**, choose **Raise the sealer setpoint**.
-   Watch the plant trace, the alarm window and the process temperature.
-2. **Read a saved verdict.** Open **Recorded** and select an alert. Its result is
-   brought into view automatically. **Back to alerts** returns to the list;
-   **Reset selection** clears the selected result and trace.
-3. **Block a simulated path.** On a fresh page, set **FW-303 to DENY**, then launch
-   an attack. The trace stops at the firewall and the controller is unchanged.
-   The blocked-attempt message is informational, not a process alarm.
-4. **Compare alarm limits.** On **Limits**, select **Widen the sealer high limit
-   to 250 °C**. The saved result is **Blocked**: detection falls from 35/35 to
-   30/35 faults in the generated dataset. Static hosting labels this **Recorded**.
-5. **Explore process behavior.** Use **What-if** to vary the simulated process and
-   compare current limits with proposed ones.
-
-### Alert colors and Reset
-
-The Recorded list is ordered by verdict:
-
-| Color | Verdict | Priority | Scenarios |
-|---|---|---|---:|
-| Red | Escalate | P1 | 4 |
-| Yellow | Investigate | P2 | 4 |
-| Blue | Likely benign | P4 | 4 |
-
-The **PLC switched from RUN to PROGRAM** scenario belongs to the red group.
-The blue group includes routine polling and engineering activity judged likely
-benign in the saved evaluations. Approved network access alone does not establish
-that a process action is benign.
-
-For **live alarms**, use **Ack all → Restore from HMI-Line1 → Reset**. The
-temperature alarm may require time for the sealer to cool. Reset keeps alarms
-whose conditions remain active and explains the remaining steps. It also clears
-recorded selections and blocked-attempt information.
-
-![A selected recorded PLC mode-change alert showing its Escalate P1 verdict, plant trace, original input and Reset selection control](docs/images/recorded-alert-result.png)
-
-*Recorded scenario result. The original source fields remain visible alongside
-the simplified plant trace.*
-
-The separate **Real-world public alert** entry summarizes CISA's
-[28 November 2023 Unitronics PLC incident alert](https://content.govdelivery.com/accounts/USDHSCISA/bulletins/37d467f).
-It links to official sources. It was not captured or triaged by SentinelOT and
-does not include an invented victim address, packet log, priority or plant trace.
-
-## Run the full platform
-
-Requirements: **Python 3.11+**, a Nebius API key, a Tavily API key and valid model
-IDs for the five agent settings. Commands below are for PowerShell.
+No API keys are needed for the browser demo.
 
 ```powershell
 git clone https://github.com/ToniGift/sentinelOT-platform.git
 cd sentinelOT-platform
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-
-# Preserve an existing configuration.
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+python -m http.server 8080 --bind 127.0.0.1 --directory site
 ```
 
-Edit `.env` before starting the server:
+Open `http://localhost:8080`, then:
 
-| Setting | Purpose |
-|---|---|
-| `NEBIUS_API_KEY`, `NEBIUS_BASE_URL` | Model API authentication and endpoint |
-| `TAVILY_API_KEY` | Threat-intelligence search |
-| `MODEL_INTAKE`, `MODEL_INTEL`, `MODEL_MAPPER`, `MODEL_TRIAGE`, `MODEL_ADVISOR` | Model IDs available in your account |
-| `APP_ADMIN_TOKEN` | Token required by `POST /api/triage` through the `X-Admin-Token` header |
-| `DEMO_PER_IP_HOUR`, `DEMO_DAILY_CAP` | Limits for demo triage requests |
+1. On **Live attack**, choose **Raise the sealer setpoint** and follow the trace to `PLC-Line1`.
+2. Set **FW-303** to **DENY**, repeat the attack, and observe the simulated path stop at the firewall.
+3. Open **Recorded**, select the PLC mode-change alert, and review the escalation evidence.
+4. Open **Limits**, compare the current and proposed sealer limits, and read the AlarmOps decision.
 
-Keep `.env` private; it is excluded from Git. The current backend initializes
-model/search clients on import and requires those settings even if you only plan
-to explore the plant. Use the static option when you do not need the backend.
+The local server is the shortest path to the core experience. A WebGL-capable browser and access to the three.js CDN are required.
+
+## Problem → Attack → Detection → Human decision → Limits
+
+### Problem
+
+In OT environments, an alert is useful only when an analyst can connect the event to the affected asset, network path, process consequence, and alarm state. Alarm-limit changes add a second risk: a process may continue while the alarm no longer detects the fault.
+
+### Attack
+
+The browser models an office-host-to-PLC path, including simulated Modbus/TCP writes, register scanning, process consequences, and a PLC `RUN` to `PROGRAM` mode change. DNP3, OPC UA and RDP appear as scenario types; they are demonstrations, not protocol servers.
+
+### Detection
+
+The plant view links the alert to the asset and Purdue level. Recorded scenarios retain their original fields and JSON. The backend can run a five-agent triage pipeline with intake, threat-intelligence analysis, ATT&CK for ICS mapping, triage, and advice. Validation checks evidence references, technique IDs, and priority consistency.
+
+### Human decision
+
+The platform presents an escalation, investigation, or likely-benign recommendation for review. It does not silently turn a model output into a control action. The operator can inspect the trace, alert evidence, network decision, process state, and reset behavior before deciding what to do next.
+
+### Limits
+
+AlarmOps replays generated readings against current and proposed limits, then reports detection changes, missed faults, and gate violations. The checked dataset is synthetic. In the recorded example, widening the sealer high limit to 250 °C changes detection from 35/35 to 30/35 generated faults, so the change is blocked.
+
+## Architecture
+
+The browser plant is a simulation; the optional Python service adds triage and fresh AlarmOps calculations.
+
+```mermaid
+flowchart LR
+    Office[Office host] --> FW1[Firewall / segmentation]
+    FW1 --> DMZ[Purdue 3.5 DMZ]
+    DMZ --> FW2[Control boundary]
+    FW2 --> HMI[HMI]
+    HMI --> PLC[PLC]
+    PLC --> Process[Simulated process]
+    Process --> Alarms[AlarmOps limits]
+    PLC --> Detect[Alert + trace + evidence]
+    Detect --> Human[Human operator decision]
+    API[FastAPI service] --> Triage[Validated alert triage]
+    Triage --> Detect
+```
+
+The model spans Purdue levels 0–5, including a DMZ at level 3.5, with PLC, HMI, process, network zones, firewall rules, and simulated Modbus/TCP, DNP3, OPC UA, and RDP scenarios. The static showcase runs the browser model directly. The Python service provides FastAPI routes, saved SQLite results, optional model/search integrations, and AlarmOps replay.
+
+## Project layout
+
+```text
+sentinelOT-platform/
+├── site/        Standalone static 3D plant showcase
+├── static/      Editable plant page and triage interface source
+├── triage/      FastAPI service, alert triage, validation, and lab adapters
+├── alarmops/    AlarmOps library, replay logic, and tests
+├── plant/       Generated plant data, process models, and alarm rules
+├── data/        Asset inventory, ATT&CK for ICS data, and public alerts
+├── results/     Recorded synthetic triage evaluations
+├── tests/       Platform, browser, simulation, and data tests
+├── scripts/     Build, capture, and recorded-data utilities
+└── docs/        Manuals, methodology, images, and runbooks
+```
+
+The recommended entry point is `site/` for the browser-only demonstration. Use `triage/` when you need the Python service, and refer to `docs/` for setup, architecture, lab adapters, and evaluation details.
+
+## Security decisions
+
+- Keep the plant and traffic simulated; never send control commands to real equipment.
+- Make network reachability visible through explicit firewall switches and zone-to-zone paths.
+- Treat alarm-limit changes as a safety decision, not just a configuration edit.
+- Keep original alert fields and evidence visible beside simplified summaries.
+- Validate model output before presenting a recommendation.
+- Label recorded, synthetic, simulated, and externally sourced material separately.
+
+## Honest limits
+
+- This is a learning, demonstration, and experimentation platform—not a live control system.
+- The plant, traffic, scenarios, and alarm-limit dataset are simulated or synthetic.
+- The optional ELK and passive Modbus adapters are implemented and unit tested, but have not been validated against a live lab.
+- Modbus/TCP, DNP3, OPC UA, and RDP scenarios do not implement those protocol servers.
+- AlarmOps results do not establish detection performance on real industrial networks.
+- A real deployment would require site-specific inventories, access controls, validation, operating procedures, and safety review.
+- Backend triage may send alert content to configured external model/search services; review that data flow before enabling it.
+
+## Full local service
+
+The browser demo above is the recommended first run. For triage and fresh AlarmOps calculations, use Python 3.11+ and configure the required model/search settings.
 
 ```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 .venv\Scripts\python -m uvicorn triage.main:app --host 127.0.0.1 --port 8000
 ```
 
-| Address | Purpose |
-|---|---|
-| http://localhost:8000/sentinelot.html | 3D plant with live AlarmOps routes available |
-| http://localhost:8000/ | AI triage interface |
-| http://localhost:8000/api/health | Server health check |
-| http://localhost:8000/docs | API documentation |
+The full service requires the configured Nebius and Tavily credentials, model IDs, and admin token described in `.env.example`. Keep `.env` private.
 
-On Linux/macOS, use `python3` to create the environment and
-`.venv/bin/python` in place of `.venv\Scripts\python`.
+## Live AI testing and real-factory boundary
 
-### Docker
+The public browser demo does not require API keys. It uses simulated attacks, browser detection rules, and recorded results.
 
-After configuring `.env`, run:
+To test the live AI triage and fresh AlarmOps calculations locally:
 
 ```powershell
-docker compose up --build
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.venv\Scripts\python -m uvicorn triage.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open **http://localhost/sentinelot.html** for the plant or **http://localhost/**
-for triage. The Compose setup includes the app, Caddy and a persistent app-state
-volume. Rebuild after page changes because the image contains copies of the files.
-Stop with **Ctrl+C**, then `docker compose down`.
+Before starting the service, configure the Nebius API key and model IDs, Tavily API key, and `APP_ADMIN_TOKEN` in `.env`. Review the external model and search data flow before enabling live AI requests.
 
-## Deploy the static demo to Vercel
+SentinelOT Platform does not connect to or control a real factory. The plant, attacks, traffic, and process data are simulated. The optional ELK and passive Modbus adapters have not been validated against a live factory. Real-world use would require an isolated lab, site-specific approval, safety controls, inventories, credentials, and validation procedures.
 
-Import **`ToniGift/sentinelOT-platform`** and use:
-
-| Setting | Value |
-|---|---|
-| Framework Preset | **Other** |
-| Root Directory | **`site`** |
-| Build Command | Enable Override and leave empty |
-| Output Directory | **`.`** |
-| Environment Variables | None |
-
-The plant, simulated attacks, firewall controls, recorded alerts and What-if
-sandbox work on static hosting. Live AI triage and fresh AlarmOps calculations
-need a backend; the static Limits view uses clearly labeled recorded results.
-See [Vercel's static build configuration](https://vercel.com/docs/builds/configure-a-build).
-
-After changing the plant page or its recorded data, rebuild before committing:
-
-```powershell
-.venv\Scripts\python scripts/build_recorded_alerts.py
-.venv\Scripts\python scripts/build_site.py
-```
-
-`static/sentinelot.html` is the editable source. `site/index.html` must remain an
-exact copy; the tests check this. Public incident references live in
-`data/public_alerts.json`.
-
-## Tests and screenshots
+## Tests and evidence
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-dev.txt -r alarmops/requirements-dev.txt
@@ -247,56 +148,40 @@ Push-Location alarmops
 Pop-Location
 ```
 
-Tests cover API behavior, triage with stubbed model calls, alarm-limit replay,
-recorded alert data, Reset and selection behavior, process simulations, firewall
-reachability and light/dark color contrast. Browser tests use Playwright with an
-installed Microsoft Edge or Chrome. Missing browser dependencies produce explicit
-skips. Tests do not call the external model or search APIs.
+The repository tests cover API behavior, stubbed triage, alarm-limit replay, recorded alert data, process simulation, firewall reachability, reset/selection behavior, and browser layouts. Browser tests use Playwright when a supported browser is installed. Tests do not call external model or search APIs.
 
-To refresh the application pictures in this README:
-
-```powershell
-.venv\Scripts\python scripts/capture_readme.py
-```
-
-Recorded evaluation files are in [`results/`](results/). Their inputs are synthetic;
-they do not establish detection performance on real industrial networks. See
-[Evaluation](docs/EVALUATION.md) for the methodology and limitations.
-
-## Repository guide
-
-```text
-sentinelOT-platform/
-├── triage/       FastAPI service, AI agents, validation and optional lab adapters
-├── static/       Editable plant page and backend triage interface
-├── site/         Standalone static showcase for Vercel or another static host
-├── alarmops/     Bundled AlarmOps library and original dataset
-├── plant/        Shared generated plant dataset, alarm rules and gate configuration
-├── data/         Asset inventory, ATT&CK catalogue and public incident references
-├── results/      Recorded synthetic triage evaluations
-├── tests/        Platform, browser, data and simulation checks
-├── scripts/      Recorded-data, static-site, screenshot and manual builders
-└── docs/         Detailed documentation and images
-```
+Evidence and methodology are in [`results/`](results/), [`docs/EVALUATION.md`](docs/EVALUATION.md), and [`docs/RUN_IT.md`](docs/RUN_IT.md). The numbers in this README refer only to the generated recorded dataset described by the repository.
 
 ## Further reading
 
 - [How it works](docs/HOW_IT_WORKS.md)
 - [Plant model](docs/TEST_PLANT.md)
 - [Local setup](docs/RUN_IT.md)
-- [Lab adapters](docs/LABSHOCK.md)
-- [Full manual — read online](docs/MANUAL.md)
+- [Lab adapters](docs/LABSHOC.md)
+- [Full manual](docs/MANUAL.md)
 - [User manual — download Word](https://github.com/ToniGift/sentinelOT-platform/raw/refs/heads/main/docs/SentinelOT-User-Manual.docx)
 - [Evaluation](docs/EVALUATION.md)
+
+## Roadmap
+
+- Connect the documented lab adapters to a controlled, isolated lab and validate the integration boundary.
+- Expand protocol-aware evidence and operator workflows without implying live control.
+- Keep improving the evaluation methodology, test coverage, and explanation of simulated versus observed data.
+
+## History
+
+**SentinelOT** began as the hackathon project. **SentinelOT Platform** is the expanded system: a simulated plant, Purdue-style network model, AlarmOps alarm-limit gate, firewall/segmentation behavior, recorded evidence, and optional alert-triage service. The history is preserved in the [SentinelOT repository](https://github.com/ToniGift/sentinelOT).
+
+## Contact
+
+Anthony Afonughe · based in Poland
+
+- [Email](mailto:anthonygift2019@gmail.com)
 
 ## Credits and license
 
 Built by **Anthony Afonughe**, an OT/ICS security engineer.
 
-The project combines [SentinelOT](https://github.com/ToniGift/sentinelOT) and
-[AlarmOps](https://github.com/ToniGift/AlarmOps). It uses MITRE ATT&CK for ICS,
-three.js, FastAPI, Nebius-hosted models and Tavily. MITRE does not endorse this
-project.
+The project combines [SentinelOT](https://github.com/ToniGift/sentinelOT), [AlarmOps](https://github.com/ToniGift/AlarmOps), MITRE ATT&CK for ICS, three.js, FastAPI, Nebius-hosted models, and Tavily. MITRE does not endorse this project.
 
-Released under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for attribution
-and third-party terms.
+Released under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for attribution and third-party terms.
