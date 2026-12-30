@@ -27,6 +27,32 @@ Open `http://localhost:8080`, then:
 
 The local server is the shortest path to the core experience. A WebGL-capable browser and access to the three.js CDN are required.
 
+## Guided walkthrough
+
+1. **Launch an attack.** On **Live attack**, choose **Raise the sealer setpoint**. Watch the plant trace, the alarm window, and the process temperature.
+2. **Read a saved verdict.** Open **Recorded** and select an alert. Its result is brought into view automatically. **Back to alerts** returns to the list; **Reset selection** clears the selected result and trace.
+3. **Block a simulated path.** On a fresh page, set **FW-303 to DENY**, then launch an attack. The trace stops at the firewall and the controller is unchanged. The blocked-attempt message is informational, not a process alarm.
+4. **Compare alarm limits.** On **Limits**, select **Widen the sealer high limit to 250 °C**. The saved result is **Blocked**: detection falls from 35/35 to 30/35 faults in the generated dataset. Static hosting labels this **Recorded**.
+5. **Explore process behavior.** Use **What-if** to vary the simulated process and compare current limits with proposed ones.
+
+### Alert colors and reset
+
+| Color | Verdict | Priority | Scenarios |
+|---|---|---:|---:|
+| Red | Escalate | P1 | 4 |
+| Yellow | Investigate | P2 | 4 |
+| Blue | Likely benign | P4 | 4 |
+
+The **PLC switched from RUN to PROGRAM** scenario belongs to the red group. The blue group includes routine polling and engineering activity judged likely benign in the saved evaluations. Approved network access alone does not establish that a process action is benign.
+
+For live alarms, use **Ack all → Restore from HMI-Line1 → Reset**. The temperature alarm may require time for the sealer to cool. Reset keeps alarms whose conditions remain active and explains the remaining steps.
+
+![A selected recorded PLC mode-change alert showing its Escalate P1 verdict, plant trace, original input and Reset selection control](docs/images/recorded-alert-result.png)
+
+*Recorded scenario result. The original source fields remain visible alongside the simplified plant trace.*
+
+The separate **Real-world public alert** entry summarizes CISA's [28 November 2023 Unitronics PLC incident alert](https://content.govdelivery.com/accounts/USDHSCISA/bulletins/37d467f). It links to official sources. It was not captured or triaged by SentinelOT and does not include an invented victim address, packet log, priority, or plant trace.
+
 ## Problem → Attack → Detection → Human decision → Limits
 
 ### Problem
@@ -69,6 +95,10 @@ flowchart LR
 ```
 
 The model spans Purdue levels 0–5, including a DMZ at level 3.5, with PLC, HMI, process, network zones, firewall rules, and simulated Modbus/TCP, DNP3, OPC UA, and RDP scenarios. The static showcase runs the browser model directly. The Python service provides FastAPI routes, saved SQLite results, optional model/search integrations, and AlarmOps replay.
+
+### Mobile-responsive interface
+
+The plant interface adapts to desktop, tablet, and phone screens. On smaller screens, panels stack vertically, alert details are compact, and the 3D view reduces label clutter. Touch gestures support plant navigation, and **Show trace** returns you to the plant when a trace is active. **Back to alerts** and **Reset selection** also work on mobile. Browser tests cover phone and desktop layouts.
 
 ## Project layout
 
@@ -120,6 +150,37 @@ Copy-Item .env.example .env
 
 The full service requires the configured Nebius and Tavily credentials, model IDs, and admin token described in `.env.example`. Keep `.env` private.
 
+Configure these values in `.env` when using the full service:
+
+| Setting | Purpose |
+|---|---|
+| `NEBIUS_API_KEY`, `NEBIUS_BASE_URL` | Model API authentication and endpoint |
+| `TAVILY_API_KEY` | Threat-intelligence search |
+| `MODEL_INTAKE`, `MODEL_INTEL`, `MODEL_MAPPER`, `MODEL_TRIAGE`, `MODEL_ADVISOR` | Model IDs for the five triage stages |
+| `APP_ADMIN_TOKEN` | Token required by `POST /api/triage` through `X-Admin-Token` |
+| `DEMO_PER_IP_HOUR`, `DEMO_DAILY_CAP` | Limits for demo triage requests |
+
+Keep `.env` private; it is excluded from Git. The backend initializes model/search clients on import, so the static browser option is the right choice when you do not need the backend.
+
+When the full service is running, these endpoints are available:
+
+| Address | Purpose |
+|---|---|
+| `http://localhost:8000/sentinelot.html` | 3D plant with live AlarmOps routes |
+| `http://localhost:8000/` | AI triage interface |
+| `http://localhost:8000/api/health` | Service health check |
+| `http://localhost:8000/docs` | FastAPI API documentation |
+
+### Docker
+
+After configuring `.env`, run:
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost/sentinelot.html` for the plant or `http://localhost/` for triage. Stop the services with `Ctrl+C`, then run `docker compose down`.
+
 ## Live AI testing and real-factory boundary
 
 The public browser demo does not require API keys. It uses simulated attacks, browser detection rules, and recorded results.
@@ -152,6 +213,12 @@ The repository tests cover API behavior, stubbed triage, alarm-limit replay, rec
 
 Evidence and methodology are in [`results/`](results/), [`docs/EVALUATION.md`](docs/EVALUATION.md), and [`docs/RUN_IT.md`](docs/RUN_IT.md). The numbers in this README refer only to the generated recorded dataset described by the repository.
 
+To refresh the application pictures in this README:
+
+```powershell
+.venv\Scripts\python scripts/capture_readme.py
+```
+
 ## Further reading
 
 - [How it works](docs/HOW_IT_WORKS.md)
@@ -171,12 +238,6 @@ Evidence and methodology are in [`results/`](results/), [`docs/EVALUATION.md`](d
 ## History
 
 **SentinelOT** began as the hackathon project. **SentinelOT Platform** is the expanded system: a simulated plant, Purdue-style network model, AlarmOps alarm-limit gate, firewall/segmentation behavior, recorded evidence, and optional alert-triage service. The history is preserved in the [SentinelOT repository](https://github.com/ToniGift/sentinelOT).
-
-## Contact
-
-Anthony Afonughe · based in Poland
-
-- [Email](mailto:anthonygift2019@gmail.com)
 
 ## Credits and license
 
