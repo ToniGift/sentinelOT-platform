@@ -35,7 +35,7 @@ def test_site_index_is_an_exact_copy_of_the_showcase_page():
 def test_site_holds_only_the_showcase_page_never_the_triage_interface():
     assert sorted(p.name for p in SITE.iterdir()) == ["index.html"]
     html = (SITE / "index.html").read_text(encoding="utf-8")
-    assert "SentinelOT: OT security demo, simulated plant" in html
+    assert "SentinelOT Platform: OT security demo, simulated plant" in html
     triage = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert html != triage
 

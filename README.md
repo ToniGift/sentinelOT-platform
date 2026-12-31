@@ -21,9 +21,10 @@ python -m http.server 8080 --bind 127.0.0.1 --directory site
 Open `http://localhost:8080`, then:
 
 1. On **Live attack**, choose **Raise the sealer setpoint** and follow the trace to `PLC-Line1`.
-2. Set **FW-303** to **DENY**, repeat the attack, and observe the simulated path stop at the firewall.
-3. Open **Recorded**, select the PLC mode-change alert, and review the escalation evidence.
-4. Open **Limits**, compare the current and proposed sealer limits, and read the AlarmOps decision.
+2. Click **Reset demo** in the annunciator. It returns the attack, process, alarms and trace to the clean starting state in one click; no Ack, Restore or cooling sequence is needed.
+3. Set **FW-303** to **DENY**, repeat the attack, and observe the simulated path stop at the firewall.
+4. Open **Recorded**, select the PLC mode-change alert, and review the escalation evidence.
+5. Open **Limits**, compare the current and proposed sealer limits, and read the AlarmOps decision.
 
 The local server is the shortest path to the core experience. A WebGL-capable browser and access to the three.js CDN are required.
 
@@ -45,7 +46,7 @@ The local server is the shortest path to the core experience. A WebGL-capable br
 
 The **PLC switched from RUN to PROGRAM** scenario belongs to the red group. The blue group includes routine polling and engineering activity judged likely benign in the saved evaluations. Approved network access alone does not establish that a process action is benign.
 
-For live alarms, use **Ack all → Restore from HMI-Line1 → Reset**. The temperature alarm may require time for the sealer to cool. Reset keeps alarms whose conditions remain active and explains the remaining steps.
+For live alarms, **Reset demo** returns the simulated plant to its clean baseline directly. It clears the attack, process values, alarms, trace and selection; no acknowledgement, restore or cooling sequence is needed.
 
 ![A selected recorded PLC mode-change alert showing its Escalate P1 verdict, plant trace, original input and Reset selection control](docs/images/recorded-alert-result.png)
 
@@ -213,6 +214,10 @@ The repository tests cover API behavior, stubbed triage, alarm-limit replay, rec
 
 Evidence and methodology are in [`results/`](results/), [`docs/EVALUATION.md`](docs/EVALUATION.md), and [`docs/RUN_IT.md`](docs/RUN_IT.md). The numbers in this README refer only to the generated recorded dataset described by the repository.
 
+The repository tests cover API behavior, stubbed triage, alarm-limit replay, recorded alert data, process simulation, firewall reachability, reset/selection behavior and browser layouts. Browser tests use Playwright when a supported browser is installed. Tests do not call external model or search APIs.
+
+Evidence and methodology are in [`results/`](results/), [`docs/EVALUATION.md`](docs/EVALUATION.md), and [`docs/RUN_IT.md`](docs/RUN_IT.md). The numbers in this README refer only to the generated recorded dataset described by the repository.
+
 To refresh the application pictures in this README:
 
 ```powershell
@@ -224,7 +229,7 @@ To refresh the application pictures in this README:
 - [How it works](docs/HOW_IT_WORKS.md)
 - [Plant model](docs/TEST_PLANT.md)
 - [Local setup](docs/RUN_IT.md)
-- [Lab adapters](docs/LABSHOC.md)
+- [Lab adapters](docs/LABSHOCK.md)
 - [Full manual](docs/MANUAL.md)
 - [User manual — download Word](https://github.com/ToniGift/sentinelOT-platform/raw/refs/heads/main/docs/SentinelOT-User-Manual.docx)
 - [Evaluation](docs/EVALUATION.md)
@@ -234,6 +239,15 @@ To refresh the application pictures in this README:
 - Connect the documented lab adapters to a controlled, isolated lab and validate the integration boundary.
 - Expand protocol-aware evidence and operator workflows without implying live control.
 - Keep improving the evaluation methodology, test coverage, and explanation of simulated versus observed data.
+
+## Contact
+
+Built by **Anthony Afonughe**, an OT/ICS security engineer based in Bydgoszcz,
+Poland.
+
+[Email](mailto:anthonygift2019@gmail.com) ·
+[LinkedIn](https://www.linkedin.com/in/toni-gift) ·
+[GitHub](https://github.com/ToniGift)
 
 ## History
 

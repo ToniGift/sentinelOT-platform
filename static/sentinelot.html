@@ -526,7 +526,7 @@ footer p{margin:0;max-width:110ch}
   <article><h2>Problem</h2><p>A PLC (programmable logic controller) can accept a write from the wrong host.</p></article>
   <article><h2>Attack</h2><p>A Modbus (industrial device protocol) write changes the setpoint (SP).</p></article>
   <article><h2>Detection</h2><p>The platform compares the host, path and process limits.</p></article>
-  <article><h2>Human decision</h2><p>An operator reviews the alarm and uses Ack (acknowledge) or Reset.</p></article>
+  <article><h2>Human decision</h2><p>An operator reviews the evidence. Reset demo returns this simulated run to a clean baseline in one click.</p></article>
   <article><h2>Limits</h2><p>The plant is simulated; no real control system is connected.</p></article>
 </section>
 
@@ -574,7 +574,7 @@ footer p{margin:0;max-width:110ch}
           <button class="btn atk" data-atk="scan">Scan the register map<span>A new host reads address ranges on PLC-101 until something answers</span></button>
         </div>
         <details class="seg quiet" id="quietbox" open>
-          <summary class="hd"><span class="sgh" id="quiet-sum">Alarm limit</span></summary>
+          <summary class="hd"><span class="sgh" id="quiet-sum">Alarm limit</span><span class="simtag">SIMULATED</span></summary>
           <p class="note">The sealer high limit the live TT-101 alarm is judged against. <b>WIDENED</b> stands for a limit change that was <b>not</b> blocked. AlarmOps does block that change in the Limits tab; this control shows the world where it did not. The attack does not feed AlarmOps, and AlarmOps does not watch the attack.</p>
           <div class="segmode" role="group" aria-label="Sealer alarm limit for the live TT-101 alarm">
             <button type="button" class="btn" id="quiet-protected" aria-pressed="true"></button>
@@ -584,7 +584,7 @@ footer p{margin:0;max-width:110ch}
           <button type="button" class="btn ghost" id="quiet-link"></button>
           <h3 class="sub">After the write</h3>
           <div id="quiet-result"></div>
-          <p class="note"><b>Why the security alarm is raised.</b> In this live demo’s detector it exists only because the write came from a host that is not an approved master. The rule looks at who is writing, not at the value. Recorded alert 3 (Recorded tab) is a setpoint written from the HMI, an approved master, and the full SentinelOT Platform pipeline escalated it because the value was outside its normal range.</p>
+          <p class="note"><b>Why the security alarm is raised.</b> In this live demo’s detector it exists only because the write came from a host that is not an approved master. The rule looks at who is writing, not at the value. Recorded alert 3 (Recorded tab) is a setpoint written from the HMI, an approved master, and the full SentinelOT pipeline escalated it because the value was outside its normal range.</p>
           <h3 class="sub">Same write from HMI-Line1</h3>
           <p class="note">The same 240 °C write, sent from HMI-Line1, an approved master. In this live demo’s detector it raises no security alarm, because that rule only looks at who is writing. With the limit as protected, TT-101 still fires once the sealer passes 190 °C. With it widened, nothing fires while the sealer climbs to 240 °C. That is a limit of this demo’s detector, not of SentinelOT Platform as a whole: recorded alert 3 shows the full pipeline catching an HMI write by its value.</p>
           <div class="limbtns">
@@ -705,13 +705,13 @@ footer p{margin:0;max-width:110ch}
         <span class="an-st" id="an-st" role="status"></span>
         <div class="anun-btns">
           <button type="button" class="btn ghost" id="an-ack">Ack all</button>
-          <button type="button" class="btn ghost" id="an-reset">Reset</button>
+          <button type="button" class="btn ghost" id="an-reset">Reset demo</button>
         </div>
       </div>
       <ul class="windows" id="windows"></ul>
       <p class="an-quiet" id="an-quiet" role="status"></p>
       <p class="note" id="an-reset-status" role="status" hidden></p>
-      <p class="note" style="margin:8px 0 0">First out marks the alarm that came first and stays on it until Reset. Acknowledge stops the flashing and nothing else. Reset clears acknowledged alarms whose condition has returned to normal.</p>
+      <p class="note" style="margin:8px 0 0">This is a simulated plant. Reset demo returns the attack, process, alarms and trace to the clean starting state in one click; no acknowledge, restore or cooling sequence is needed.</p>
     </section>
 
     <section class="proc">
@@ -1782,15 +1782,12 @@ function restore(a){
   a.cleared=true;refresh();paint();
 }
 function resetAlarms(){
-  var before=alarms.length,hadSeg=!!segEvent,recorded=selRec;
-  segEvent=null;selRec=null;
-  alarms=alarms.filter(function(a){return !(a.ack&&a.cleared)});
-  var removed=before-alarms.length;
-  resetResult=removed?"Reset cleared "+removed+" alarm"+(removed===1?".":"s."):
-    (hadSeg?"Blocked-attempt information cleared.":(recorded?"Recorded selection cleared.":"No alarms cleared."));
-  firstOut=null;if(!alarms.length)alarmSeq=0;
-  if(alarms.indexOf(active)<0)active=alarms.length?alarms[alarms.length-1]:null;
-  refresh();
+  var recorded=selRec;
+  queue.length=0;alarms=[];alarmSeq=0;firstOut=null;active=null;segEvent=null;selRec=null;scan={addrs:[],frames:[]};
+  st.sp=SP_NORMAL;st.pv=159.7;st.rpm=1200;st.ppm=42;st.heater=1;st.conv=1;st.robot=1;
+  hist=[];for(var i=0;i<40;i++)hist.push(st.pv);
+  rows=[];QUIET.mode="protected";QUIET.last=null;QUIET.sig="";resetResult="Demo reset. Plant, alarms and trace are back to the clean simulated baseline.";
+  refresh();paint();
   if(recorded&&curTab==="rec"){
     recorded.btn.focus({preventScroll:true});recorded.btn.scrollIntoView({block:"nearest",behavior:"instant"});
   }
