@@ -242,8 +242,7 @@ To refresh the application pictures in this README:
 
 ## Contact
 
-Built by **Anthony Afonughe**, an OT/ICS security engineer based in Bydgoszcz,
-Poland.
+Built by **Anthony Afonughe**, an OT/ICS security engineer based in Poland.
 
 [Email](mailto:anthonygift2019@gmail.com) ·
 [LinkedIn](https://www.linkedin.com/in/toni-gift) ·
