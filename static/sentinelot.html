@@ -536,7 +536,7 @@ footer p{margin:0;max-width:110ch}
 
 <section class="intro">
   <h1>PLC-101 write watch</h1>
-  <p><b>SentinelOT watches a simulated plant’s Modbus traffic, flags writes that don’t belong and checks alarm-limit changes. It recommends, never acts:</b> a person acknowledges every alarm.</p>
+  <p><b>SentinelOT watches a simulated plant’s Modbus traffic, flags writes that don’t belong and checks alarm-limit changes. It recommends, never acts:</b> a person stays in control.</p>
 </section>
 
 <section class="board" id="demo" aria-label="Live demo">
@@ -714,13 +714,13 @@ footer p{margin:0;max-width:110ch}
         <span class="an-st" id="an-st" role="status"></span>
         <div class="anun-btns">
           <button type="button" class="btn ghost" id="an-ack">Ack all</button>
-          <button type="button" class="btn ghost" id="an-reset">Reset</button>
+          <button type="button" class="btn ghost" id="an-reset">Reset demo</button>
         </div>
       </div>
       <ul class="windows" id="windows"></ul>
       <p class="an-quiet" id="an-quiet" role="status"></p>
       <p class="note" id="an-reset-status" role="status" hidden></p>
-      <p class="note" style="margin:8px 0 0">First out marks the alarm that came first and stays on it until Reset. Acknowledge stops the flashing and nothing else. Reset clears acknowledged alarms whose condition has returned to normal.</p>
+      <p class="note" style="margin:8px 0 0">This is a simulated plant. Reset demo returns the attack, process, alarms and trace to the clean starting state in one click; no acknowledge, restore or cooling sequence is needed.</p>
     </section>
 
     <section class="tblock" aria-label="Title block and revisions">
@@ -798,7 +798,7 @@ footer p{margin:0;max-width:110ch}
       <li><span class="n">N2</span><div><h3>Judge</h3><p>Rules check who is talking, which function code they used and whether the value fits the engineering limits.</p></div></li>
       <li><span class="n">N3</span><div><h3>Explain</h3><p>AI adds asset context, maps the activity to MITRE ATT&amp;CK for ICS and tells the analyst what to do first. It recommends and never acts.</p></div></li>
     </ol>
-    <p class="rule">In the live demo a fixed rule raises the alarm and the AI only explains it. The recorded alerts come from the full project, where five AI agents triage each alert and code checks their output. <a href="https://github.com/ToniGift/sentinelOT" target="_blank" rel="noopener">Read the code on GitHub</a>.</p>
+    <p class="rule">In the live demo a fixed rule raises the alarm and the AI only explains it. The recorded alerts come from the full project, where five AI agents triage each alert and code checks their output. <a href="https://github.com/ToniGift/sentinelOT-platform" target="_blank" rel="noopener">Read the code on GitHub</a>.</p>
   </div>
 </section>
 
@@ -824,9 +824,10 @@ footer p{margin:0;max-width:110ch}
   <h2><span class="n">09</span>Contact</h2>
   <div class="body">
     <p class="tagline">Hiring for OT security, or running a plant?</p>
-    <div class="contact">
-      <a class="btn" href="mailto:anthonygift2019@gmail.com?subject=OT%20security%20role">Email me about a role</a>
-      <a class="btn ghost" href="mailto:anthonygift2019@gmail.com?subject=SentinelOT%20pilot">Ask about a SentinelOT pilot</a>
+      <div class="contact">
+        <a class="btn" href="mailto:anthonygift2019@gmail.com?subject=SentinelOT%20pilot">Email</a>
+        <a class="btn ghost" href="https://www.linkedin.com/in/anthony-afonughe/" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn ghost" href="https://github.com/ToniGift" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </section>
@@ -1818,20 +1819,17 @@ function restore(a){
   else if(a.kind==="scan"){scan={addrs:[],frames:[]};rows.unshift({time:clock(),text:"Operator cleared the scan alarm on PLC-101.",hex:"",note:true})}
   a.cleared=true;refresh();paint();
 }
-function resetAlarms(){
-  var before=alarms.length,hadSeg=!!segEvent,recorded=selRec;
-  segEvent=null;selRec=null;
-  alarms=alarms.filter(function(a){return !(a.ack&&a.cleared)});
-  var removed=before-alarms.length;
-  resetResult=removed?"Reset cleared "+removed+" alarm"+(removed===1?".":"s."):
-    (hadSeg?"Blocked-attempt information cleared.":(recorded?"Recorded selection cleared.":"No alarms cleared."));
-  firstOut=null;if(!alarms.length)alarmSeq=0;
-  if(alarms.indexOf(active)<0)active=alarms.length?alarms[alarms.length-1]:null;
-  refresh();
-  if(recorded&&curTab==="rec"){
-    recorded.btn.focus({preventScroll:true});recorded.btn.scrollIntoView({block:"nearest",behavior:"instant"});
-  }
-}
+ function resetAlarms(){
+   var recorded=selRec;
+   queue.length=0;alarms=[];alarmSeq=0;firstOut=null;active=null;segEvent=null;selRec=null;scan={addrs:[],frames:[]};
+   st.sp=SP_NORMAL;st.pv=159.7;st.rpm=1200;st.ppm=42;st.heater=1;st.conv=1;st.robot=1;
+   hist=[];for(var i=0;i<40;i++)hist.push(st.pv);
+   rows=[];QUIET.mode="protected";QUIET.last=null;QUIET.sig="";resetResult="Demo reset. Plant, alarms and trace are back to the clean simulated baseline.";
+   refresh();paint();
+   if(recorded&&curTab==="rec"){
+     recorded.btn.focus({preventScroll:true});recorded.btn.scrollIntoView({block:"nearest",behavior:"instant"});
+   }
+ }
 function selectAlarm(a){active=a;cardOpen={facts:null,note:null};refresh()}
 /* is there anything drawn on the plant right now that the reader would want to look at? */
 function traceLive(){

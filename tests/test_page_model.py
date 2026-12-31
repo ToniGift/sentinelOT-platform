@@ -295,8 +295,8 @@ def win_classes(page, kind):
     return page.get_attribute(f'.win[data-kind="{kind}"]', "class").split()
 
 
-def test_second_attack_before_acknowledge_gives_two_alarms_and_first_out(browser):
-    """Detection keeps running while an alarm is active; first-out stays until Reset."""
+def test_second_attack_before_acknowledge_gives_two_alarms_and_reset_restores_clean_state(browser):
+    """Detection keeps running while an alarm is active; Reset demo restores the baseline."""
     page = open_page(browser)
     page.click('[data-atk="setpoint"]')
     page.wait_for_selector("#alarm.crit", timeout=20000)
@@ -323,38 +323,25 @@ def test_second_attack_before_acknowledge_gives_two_alarms_and_first_out(browser
     assert all(a["ack"] for a in s["alarms"]) and s["firstOut"] == "setpoint"
     assert s["st"]["sp"] == 240 and s["st"]["robot"] == 0
     assert "fo" in win_classes(page, "setpoint") and "unack" not in win_classes(page, "setpoint")
-    # reset clears the first-out mark; alarms whose condition is still there stay
+    # one click resets the demo; no restore or cooling sequence is needed
     page.click("#an-reset")
     s = live(page)
-    assert s["firstOut"] is None
-    assert {"setpoint", "robot"} <= {a["kind"] for a in s["alarms"]}
-    assert "fo" not in win_classes(page, "setpoint")
+    assert s["alarms"] == [] and s["active"] is None and s["firstOut"] is None
+    assert s["st"]["sp"] == 160 and s["st"]["robot"] == 1
+    assert "Demo reset" in page.inner_text("#an-reset-status")
     assert page.errors == []
     page.close()
 
 
-def test_restore_then_reset_clears_the_alarm(browser):
+def test_reset_demo_clears_the_alarm_without_ack_or_restore(browser):
     page = open_page(browser)
     page.click('[data-atk="robot"]')
     page.wait_for_selector("#alarm.crit", timeout=20000)
     page.click("#an-reset")
-    assert live(page)["alarms"]
-    assert "No alarms cleared." in page.inner_text("#an-reset-status")
-    assert "press Ack all" in page.inner_text("#an-reset-status")
-    assert "Restore from HMI-Line1" in page.inner_text("#an-reset-status")
-    page.click("#an-ack")
-    assert "press Ack all" not in page.inner_text("#an-reset-status")
-    page.wait_for_function(
-        "() => { const b = [...document.querySelectorAll('#alarm .btnrow button')]"
-        ".find(x => x.textContent.startsWith('Restore')); return b && !b.disabled }",
-        timeout=20000)
-    page.click("#alarm .btnrow button:has-text('Restore')")
-    s = live(page)
-    assert s["st"]["robot"] == 1 and s["alarms"][0]["cleared"] is True
-    page.click("#an-reset")
     s = live(page)
     assert s["alarms"] == [] and s["active"] is None and s["firstOut"] is None
-    assert page.inner_text("#an-reset-status") == "Reset cleared 1 alarm."
+    assert s["st"]["robot"] == 1
+    assert "Demo reset" in page.inner_text("#an-reset-status")
     assert page.errors == []
     page.close()
 
@@ -729,7 +716,7 @@ def test_reset_clears_recorded_results_and_allows_another_selection(browser, wid
         assert page.locator("#rec-reset").count() == 0
         assert page.is_disabled("#an-reset")
         assert page.is_hidden("#showtrace")
-        assert page.inner_text("#an-reset-status") == "Recorded selection cleared."
+        assert "Demo reset" in page.inner_text("#an-reset-status")
         assert page.locator(selector).evaluate("b => b === document.activeElement")
         assert live(page)["alarms"] == []
         assert live(page)["st"]["sp"] == 160
